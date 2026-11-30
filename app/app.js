@@ -993,6 +993,12 @@ function buildTableBookingLink(ev){
     '. Kunnen jullie mij de mogelijkheden en prijzen sturen?';
   return 'https://wa.me/31644948562?text=' + encodeURIComponent(message);
 }
+function tableBtnHtml(ev, track){
+  return '<a class="btn btn--table" href="' + buildTableBookingLink(ev) + '" target="_blank" rel="noopener"' + (track ? ' data-track="table" data-event-id="' + (ev.id || '') + '"' : '') + '>' +
+    '<svg class="btn--table__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v6M8 21h8"/></svg>' +
+    '<span class="btn--table__txt"><b>Book a Table</b><small>Message AGS on WhatsApp</small></span>' +
+    '<span class="btn--table__go" aria-hidden="true">→</span></a>';
+}
 function buildTicketWhatsappLink(ev){
   const message = 'Hi, ik wil graag kortingstickets kopen voor ' + ev.name +
     ' op ' + formatDateDutchShort(ev.date) + ' bij ' + eventVenueName(ev) + '.';
@@ -1798,7 +1804,7 @@ function openEventSheet(ev){
     } else if(hasTicketLink){
       actions += '<a class="btn' + (ticketsPrimary ? ' btn--solid' : '') + '" href="' + ticketHref + '" target="_blank" rel="noopener" data-track="tickets" data-event-id="' + (ev.id || '') + '">' + (ev.ticketButtonLabel || 'Buy Tickets') + '</a>';
     }
-    actions += '<a class="btn btn--table" href="' + buildTableBookingLink(ev) + '" target="_blank" rel="noopener" data-track="table" data-event-id="' + (ev.id || '') + '">Book a Table</a>';
+    actions += tableBtnHtml(ev, true);
     actions += '<div class="sheet__quiet-actions">' +
       '<button type="button" class="sheet__quiet" id="sheetCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Add to calendar</button>' +
       '<button type="button" class="sheet__quiet" id="sheetShareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 13v8h14v-8"/></svg>Share</button>' +
@@ -5662,6 +5668,7 @@ async function openNye(){
             return '<div class="nye__item" data-id="' + esc(ev.id) + '">' + (ev.image ? '<div class="nye__img" style="background-image:url(\'' + esc(webpOf(ev.image) || ev.image) + '\')"></div>' : '<div class="nye__img nye__img--fx">🎆</div>') +
               '<div class="nye__meta"><b>' + esc(ev.name) + '</b><span>' + esc(eventVenueName(ev)) + (ev.time ? ' · ' + esc(ev.time) : '') + '</span>' +
               (tix ? '<a class="btn btn--solid" href="' + esc(ev.ticketUrl) + '" target="_blank" rel="noopener">🎟️ Discounted tickets</a>' : '') +
+              tableBtnHtml(ev, true) +
               (open ? '<button type="button" class="btn' + (tix ? '' : ' btn--solid') + '" data-a="go" data-id="' + esc(ev.id) + '">🔑 Get on the list</button>' : (tix ? '' : '<button type="button" class="btn btn--solid" data-a="go" data-id="' + esc(ev.id) + '">View party</button>')) +
               '</div></div>';
           }).join('') + '</div>'
