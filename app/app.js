@@ -712,6 +712,20 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "kwijt-presents-brii-2026-12-12",
+    name: "KWIJT presents BRII",
+    date: "2026-12-12",
+    time: "23:00",
+    endTime: "05:00",
+    venue: "Chicago Social Club · Amsterdam",
+    description: "KWIJT presents BRII at Chicago Social Club. 23:00 till 05:00. Baile Funk, Jersey Club, Bubbling, Amapiano & more.",
+    guestlistStatus: "none", // tickets only, no guestlist
+    ticketUrl: "#", // TODO: add the ticket link when Keurten sends it
+    flyerPending: true, // add the flyer when it's in
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "club-fair-2026-12-18",
     name: "Club Fair",
     date: "2026-12-18",
