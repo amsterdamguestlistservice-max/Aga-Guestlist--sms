@@ -713,6 +713,22 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "roza-2026-12-03",
+    name: "Roza",
+    date: "2026-12-03",
+    time: "23:00",
+    endTime: "04:00",
+    venue: "Sissi's · Amsterdam",
+    image: "events/roza-2026-12-03.jpg",
+    description: "Roza Latin Stage at Sissi's — Huisfissa Holiday Madness. 23:00 till 04:00. 3 stages: Hits, House & Latin. Line-up: Moqe, Pequeno, Rizos. Discounted tickets.",
+    guestlistStatus: "none", // tickets only, no guestlist
+    ticketWhatsapp: true, // tickets go through AGS on WhatsApp (no shop link yet)
+    badgeLabel: "Discount Tickets Only",
+    ticketButtonLabel: "Get Discount Tickets",
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "kwijt-presents-brii-2026-12-12",
     name: "KWIJT presents BRII",
     date: "2026-12-12",
