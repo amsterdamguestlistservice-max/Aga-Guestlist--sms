@@ -988,9 +988,9 @@ function guestlistBadge(status, label){
   return '';
 }
 function buildTableBookingLink(ev){
-  const message = 'Hi, ik wil graag een tafel reserveren voor ' + ev.name +
-    ' op ' + formatDateDutchShort(ev.date) + ' bij ' + eventVenueName(ev) +
-    '. Kunnen jullie mij de mogelijkheden en prijzen sturen?';
+  const message = 'Hi, I would like to book a table for ' + ev.name +
+    ' on ' + formatDate(ev.date) + ' at ' + eventVenueName(ev) +
+    '. Can you send me the options and prices?';
   return 'https://wa.me/31644948562?text=' + encodeURIComponent(message);
 }
 function tableBtnHtml(ev, track){
