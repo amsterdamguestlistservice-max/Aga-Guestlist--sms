@@ -701,13 +701,13 @@ const EVENTS = [
     name: "Desire",
     date: "2026-12-12",
     time: "23:00",
-    endTime: "04:00",
+    endTime: "05:00",
     venue: "Chin Chin Club · Amsterdam",
-    description: "Desire at Chin Chin Club, Rozengracht 133. 23:00 till 04:00. Guestlist only. Line-up coming soon.",
+    image: "events/desire-2026-12-12.jpg",
+    description: "Desire x Daniq Bday Bash at Chin Chin Club, Rozengracht 133. 23:00 till 05:00. Guestlist only. Music by Daniq, DJ Dylvn, Zerodix, Dim (Live), Lisadebrown, Luca Nahorst, Charlizeh, Belu, Salie and Devøra. Hosted by MC Shel.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
-    flyerPending: true, // add the flyer when it's in
     featured: false,
     countdownEnabled: false
   },
