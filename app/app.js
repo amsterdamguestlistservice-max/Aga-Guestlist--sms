@@ -672,6 +672,7 @@ const EVENTS = [
     endTime: "04:00",
     venue: "Jimmy Woo · Amsterdam",
     image: "events/behind-closed-doors-nye-2026-12-31.jpg",
+    clip: { mp4: "events/behind-closed-doors-nye-2026-12-31.mp4", poster: "events/behind-closed-doors-nye-2026-12-31-poster.jpg" },
     description: "Behind Closed Doors New Year’s Eve Nº27 at Jimmy Woo. 23:00 till 04:00. Discounted tickets through AGS.",
     guestlistStatus: "none", // NYE = tickets only
     ticketUrl: "https://shop.celebratix.io/?t=36fcxh",
