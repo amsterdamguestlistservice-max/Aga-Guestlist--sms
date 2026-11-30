@@ -1000,8 +1000,8 @@ function tableBtnHtml(ev, track){
     '<span class="btn--table__go" aria-hidden="true">→</span></a>';
 }
 function buildTicketWhatsappLink(ev){
-  const message = 'Hi, ik wil graag kortingstickets kopen voor ' + ev.name +
-    ' op ' + formatDateDutchShort(ev.date) + ' bij ' + eventVenueName(ev) + '.';
+  const message = 'Hi, I would like to buy discount tickets for ' + ev.name +
+    ' on ' + formatDate(ev.date) + ' at ' + eventVenueName(ev) + '.';
   return 'https://wa.me/31644948562?text=' + encodeURIComponent(message);
 }
 function isPastEvent(ev){
