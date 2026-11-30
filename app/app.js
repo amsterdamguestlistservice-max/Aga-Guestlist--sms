@@ -1306,7 +1306,8 @@ function renderEventList(){
           '<div class="event-card__meta"><div class="event-card__date">' + formatDate(ev.date) + '</div>' + guestlistBadge(ev.guestlistStatus, ev.badgeLabel) + '</div>' +
           '<h3 class="event-card__name">' + ev.name + '</h3>' +
           '<div class="event-card__venue">' + ev.venue + '</div>' + memberTag(ev) + proofHtml(ev) + cardTags(ev) +
-          '<button type="button" class="event-card__cta">View Details</button>' +
+          '<div class="event-card__actions"><button type="button" class="event-card__cta">View Details</button>' +
+          '<a class="event-card__table" href="' + buildTableBookingLink(ev) + '" target="_blank" rel="noopener" data-track="table" data-event-id="' + (ev.id || '') + '" aria-label="Book a table via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v6M8 21h8"/></svg><span>Table</span></a></div>' +
         '</div>' +
         '<div class="glive" style="display:none;"></div>' +
       '</article>'
