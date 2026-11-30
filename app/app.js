@@ -807,11 +807,12 @@ const EVENTS = [
     date: "2026-12-10",
     time: "23:00",
     venue: "Oliva · Amsterdam",
-    description: "Shift Amsterdam at Oliva. Line-up coming soon.",
+    image: "events/shift-amsterdam-2026-12-10.jpg",
+    clip: { mp4: "events/shift-amsterdam-2026-12-10.mp4", poster: "events/shift-amsterdam-2026-12-10-poster.jpg" },
+    description: "Shift at Oliva Amsterdam. Thursday 10 December. Line-up coming soon.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
-    flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
     countdownEnabled: false
   },
