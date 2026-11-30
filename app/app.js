@@ -718,10 +718,11 @@ const EVENTS = [
     time: "23:00",
     endTime: "05:00",
     venue: "Chicago Social Club · Amsterdam",
+    image: "events/kwijt-presents-brii-2026-12-12.jpg",
+    clip: { mp4: "events/kwijt-presents-brii-2026-12-12.mp4", poster: "events/kwijt-presents-brii-2026-12-12-poster.jpg" },
     description: "KWIJT presents BRII at Chicago Social Club. 23:00 till 05:00. Baile Funk, Jersey Club, Bubbling, Amapiano & more.",
     guestlistStatus: "none", // tickets only, no guestlist
-    ticketUrl: "#", // TODO: add the ticket link when Keurten sends it
-    flyerPending: true, // add the flyer when it's in
+    ticketUrl: "https://shop.celebratix.io/?t=38hev4",
     featured: false,
     countdownEnabled: false
   },
