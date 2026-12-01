@@ -3198,7 +3198,7 @@ function showPartyRatingSheet(night){
   body.innerHTML =
     '<div class="quick-sheet__eyebrow">Rate your night</div>' +
     '<div class="quick-sheet__title" id="quickTitle">How was ' + esc(night.event_name) + '?</div>' +
-    '<p class="quick-sheet__note" style="margin-top:6px;">' + formatDate(night.event_date) + '. Your rating helps us pick the best parties.</p>' +
+    '<p class="quick-sheet__note" style="margin-top:6px;">' + formatDate(night.event_date) + '. Your rating helps us pick the best parties. <b>+10 points</b> for rating.</p>' +
     '<div class="rate-stars" role="radiogroup" aria-label="Rating">' +
       [1,2,3,4,5].map(function(n){ return '<button type="button" class="rate-star" data-n="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + '">★</button>'; }).join('') +
     '</div>' +
@@ -3234,10 +3234,12 @@ function showPartyRatingSheet(night){
       document.getElementById('rateErr').textContent = 'Could not send right now. Please try again.';
       return;
     }
+    const gotPoints = !error; // a duplicate means it was already rated, no bonus again
+    if(gotPoints){ try{ loadMyPoints(); } catch(e){} }
     body.innerHTML =
       '<div class="quick-sheet__eyebrow">Thank you</div>' +
       '<div class="quick-sheet__title" id="quickTitle">' + (stars >= 4 ? 'Glad you had a great night 🖤' : 'Thanks for the honest feedback 🖤') + '</div>' +
-      '<p class="quick-sheet__note" style="margin-top:10px;">' + (stars >= 4 ? 'See you on the list again soon.' : 'We read every rating and use it to choose our parties.') + '</p>' +
+      '<p class="quick-sheet__note" style="margin-top:10px;">' + (gotPoints ? '+10 points added to your account. ' : '') + (stars >= 4 ? 'See you on the list again soon.' : 'We read every rating and use it to choose our parties.') + '</p>' +
       '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="rateDone">Close</button></div>';
     document.getElementById('rateDone').addEventListener('click', function(){
       closeQuickSheet();

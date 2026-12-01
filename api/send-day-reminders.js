@@ -145,8 +145,8 @@ async function sendRatePushes(supabase, opts) {
   });
   if (opts && opts.dryRun) return { mode: reminder ? 'tuesday_reminder' : 'monday', from: from, to: to, wouldPush: todo.length };
   const text = reminder
-    ? function (r) { return { title: 'Still time to rate ' + r.event_name + ' ⭐', body: 'One tap, 5 seconds. Your rating helps us pick the best parties.' }; }
-    : function (r) { return { title: 'How was ' + r.event_name + '? ⭐⭐⭐⭐⭐', body: 'Tap to rate your night. It takes 5 seconds.' }; };
+    ? function (r) { return { title: 'Still time to rate ' + r.event_name + ' ⭐', body: 'Rate in 5 seconds and get +10 points.' }; }
+    : function (r) { return { title: 'How was ' + r.event_name + '? ⭐⭐⭐⭐⭐', body: 'Rate your night in 5 seconds and get +10 points.' }; };
   let pushed = 0;
   for (const r of todo) {
     if (await pushReminder(supabase, r, text(r), './index.html?rate=1')) pushed++;
