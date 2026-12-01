@@ -121,30 +121,40 @@ async function sendRatePushes(supabase, opts) {
   const now = new Date();
   const hour = Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }));
   if ((hour < 12 || hour >= 18) && !(opts && opts.force)) return { skipped: 'not_afternoon' };
-  const yesterday = new Date(now.getTime() - 24 * 3600 * 1000).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
-  const { data: rows, error } = await supabase
-    .from('guestlist_requests')
+  // Monday: first ask. Tuesday: one reminder for people who still haven't rated.
+  const weekday = now.toLocaleDateString('en-GB', { timeZone: 'Europe/Amsterdam', weekday: 'short' });
+  const isMonday = weekday === 'Mon', isTuesday = weekday === 'Tue';
+  if (!isMonday && !isTuesday && !(opts && opts.force)) return { skipped: 'not_monday_or_tuesday' };
+  const ams = function (daysAgo) { return new Date(now.getTime() - daysAgo * 24 * 3600 * 1000).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }); };
+  const reminder = isTuesday && !isMonday;
+  const from = ams(reminder ? 9 : 8), to = ams(reminder ? 2 : 1);
+  let q = supabase.from('guestlist_requests')
     .select('id, user_id, event_name, event_date')
     .eq('status', 'Approved')
-    .eq('event_date', yesterday)
-    .is('rate_push_sent_at', null);
+    .gte('event_date', from).lte('event_date', to);
+  q = reminder ? q.not('rate_push_sent_at', 'is', null).is('rate_push2_sent_at', null) : q.is('rate_push_sent_at', null);
+  const { data: rows, error } = await q;
   if (error) return { error: error.message };
-  const { data: rated } = await supabase.from('party_ratings').select('user_id, event_name').eq('event_date', yesterday);
-  const done = new Set((rated || []).map(function (x) { return x.user_id + '|' + x.event_name; }));
+  const { data: rated } = await supabase.from('party_ratings').select('user_id, event_name, event_date').gte('event_date', from).lte('event_date', to);
+  const done = new Set((rated || []).map(function (x) { return x.user_id + '|' + x.event_name + '|' + x.event_date; }));
   const seen = new Set();
   const todo = (rows || []).filter(function (r) {
-    const k = r.user_id + '|' + r.event_name;
+    const k = r.user_id + '|' + r.event_name + '|' + r.event_date;
     if (!r.user_id || done.has(k) || seen.has(k)) return false;
     seen.add(k); return true;
   });
-  if (opts && opts.dryRun) return { date: yesterday, wouldPush: todo.length };
+  if (opts && opts.dryRun) return { mode: reminder ? 'tuesday_reminder' : 'monday', from: from, to: to, wouldPush: todo.length };
+  const text = reminder
+    ? function (r) { return { title: 'Still time to rate ' + r.event_name + ' ⭐', body: 'One tap, 5 seconds. Your rating helps us pick the best parties.' }; }
+    : function (r) { return { title: 'How was ' + r.event_name + '? ⭐⭐⭐⭐⭐', body: 'Tap to rate your night. It takes 5 seconds.' }; };
   let pushed = 0;
   for (const r of todo) {
-    if (await pushReminder(supabase, r, { title: 'How was ' + r.event_name + '? ⭐', body: 'Rate your night in 5 seconds. It helps us pick the best parties for you.' }, './index.html?rate=1')) pushed++;
+    if (await pushReminder(supabase, r, text(r), './index.html?rate=1')) pushed++;
   }
+  // Mark every request of this batch (also when already rated) so nobody is asked twice.
   const ids = (rows || []).map(function (r) { return r.id; });
-  if (ids.length) await supabase.from('guestlist_requests').update({ rate_push_sent_at: new Date().toISOString() }).in('id', ids);
-  return { date: yesterday, requests: (rows || []).length, pushed: pushed };
+  if (ids.length) await supabase.from('guestlist_requests').update(reminder ? { rate_push2_sent_at: new Date().toISOString() } : { rate_push_sent_at: new Date().toISOString() }).in('id', ids);
+  return { mode: reminder ? 'tuesday_reminder' : 'monday', requests: (rows || []).length, pushed: pushed };
 }
 
 async function pushReminder(supabase, r, text, url) {

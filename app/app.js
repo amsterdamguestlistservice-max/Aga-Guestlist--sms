@@ -3164,7 +3164,7 @@ async function maybeAskForPartyRating(force){
     const fmt = function(ms){ return new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }); };
     const { data: reqs } = await supabaseClient.from('guestlist_requests')
       .select('event_name, event_date, status, missing_guests')
-      .gte('event_date', fmt(Date.now() - 7 * 864e5)).lte('event_date', fmt(Date.now() - 864e5 + 6 * 36e5));
+      .gte('event_date', fmt(Date.now() - 10 * 864e5)).lte('event_date', fmt(Date.now() - 864e5 + 6 * 36e5));
     const nights = (reqs || []).filter(function(r){ return String(r.status || '').trim().toLowerCase() === 'approved'; })
       .sort(function(a, b){ return a.event_date < b.event_date ? 1 : -1; });
     if(!nights.length) return false;
@@ -3175,11 +3175,15 @@ async function maybeAskForPartyRating(force){
       if(doneKeys.has(k)) return false;
       let skipped = false; try{ skipped = !!localStorage.getItem('ags_rate_skip_' + k); } catch(e){}
       if(skipped && !force) return false;
-      // Only once the night is really over (default 05:00 the next morning).
+      // Only from the Monday after the party (Amsterdam time), and once the night is really over.
       const ev = EVENTS.find(function(e){ return e.name === r.event_name && e.date === r.event_date; });
       const end = ev && ev.endTime ? ev.endTime : '05:00';
       const endMs = new Date(r.event_date + 'T' + end + ':00').getTime() + (parseInt(end, 10) < 12 ? 864e5 : 0);
-      return Date.now() > endMs + 3 * 36e5;
+      if(!(Date.now() > endMs + 3 * 36e5)) return false;
+      const d = new Date(r.event_date + 'T12:00:00Z'); // noon UTC: no DST edge cases
+      const add = (8 - d.getUTCDay()) % 7 || 7;       // days until the next Monday after the party
+      d.setUTCDate(d.getUTCDate() + add);
+      return fmt(Date.now()) >= d.toISOString().slice(0, 10);
     });
     if(!night) return false;
     showPartyRatingSheet(night);
