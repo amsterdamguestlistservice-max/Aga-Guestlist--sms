@@ -81,7 +81,7 @@ const VARIANTS = {
         'You’ll receive a confirmation by email and in the app as soon as you’re on the list.';
     },
     noteTitle: 'What happens next',
-    note: 'Every request is reviewed personally. Keep notifications on in the app so you never miss your confirmation.',
+    note: 'Every request is reviewed personally. Keep notifications on in the app so you never miss your confirmation. On iPhone, get the free AGS app from the App Store (search \u201cAmsterdam Guestlist Service\u201d) to be notified the second you\u2019re approved.',
     cta: 'View in the app'
   },
   approved: {
