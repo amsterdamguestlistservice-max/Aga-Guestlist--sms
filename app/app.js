@@ -1357,7 +1357,8 @@ function renderPastEventList(){
   wrap.style.display = 'block';
 
   list.innerHTML = pastEvents.map(function(ev){
-    const mediaContent = ev.image ? '<img src="' + (webpOf(ev.image) || ev.image) + '"' + (webpOf(ev.image) ? ' data-fallback="' + ev.image + '" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.removeAttribute(\'data-fallback\');}"' : '') + ' alt="' + ev.name + '" loading="lazy" decoding="async">' : '';
+    const thumb = ev.image ? ev.image.replace(/^events\/([^?#]+)\.(jpe?g|png)$/i, 'events/thumbs/$1.webp') : '';
+    const mediaContent = ev.image ? '<img src="' + thumb + '" data-fallback="' + ev.image + '" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.removeAttribute(\'data-fallback\');}" width="52" height="52" alt="' + ev.name + '" loading="lazy" decoding="async">' : '';
     return (
       '<article class="past-event-card" data-event-id="' + (ev.id || '') + '">' +
         '<div class="past-event-card__media">' + mediaContent + '</div>' +
