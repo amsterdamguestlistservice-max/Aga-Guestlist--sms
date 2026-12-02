@@ -2096,6 +2096,10 @@ body.is-night .app-tabbar{ box-shadow:0 0 0 1px rgba(233,209,139,.35), 0 10px 40
           <label for="signupPassword">Password</label>
           <input type="password" id="signupPassword" required minlength="6">
         </div>
+        <div class="consent-row" style="margin:6px 0 14px;">
+          <input type="checkbox" id="signupUpdates">
+          <label for="signupUpdates">Email me about new parties and app updates (optional). You can change this anytime in Account.</label>
+        </div>
         <div class="err is-visible" id="signupError" style="display:none;"></div>
         <button type="submit" class="btn btn--solid" style="width:100%;">Create Account</button>
         <p class="legal-note">By creating an account you agree to our <a href="https://www.amsterdamguestlistservice.website/terms" target="_blank" rel="noopener">Terms</a> and <a href="https://www.amsterdamguestlistservice.website/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
@@ -2160,6 +2164,7 @@ body.is-night .app-tabbar{ box-shadow:0 0 0 1px rgba(233,209,139,.35), 0 10px 40
       <button type="button" class="account-link" id="openContactBtn"><span>Tables, Inner Circle &amp; contact</span><span aria-hidden="true">→</span></button>
       <button type="button" class="account-link" id="openSafeBtn"><span>🛡️ Safe night</span><span aria-hidden="true">→</span></button>
       <button type="button" class="sound-toggle" id="soundToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">♪</span><span id="soundToggleLabel">App sounds: On</span></button>
+      <button type="button" class="sound-toggle" id="emailUpdatesToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">&#9993;</span><span id="emailUpdatesLabel">Email updates: On</span></button>
       <button type="button" class="account-signout" id="signOutBtn">Sign Out</button>
       <nav class="legal-links" aria-label="Legal">
         <a href="https://www.amsterdamguestlistservice.website/privacy" target="_blank" rel="noopener">Privacy Policy</a><span aria-hidden="true">·</span>

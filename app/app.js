@@ -3250,6 +3250,7 @@ function showPartyRatingSheet(night){
 
 function showAccountPanel(user){
   try{ setTimeout(loadMemberMeta, 0); } catch(e){}
+  try{ setTimeout(renderEmailUpdatesToggle, 0); } catch(e){}
   claimReferralIfAny();
   maybeShowGroupJoin().then(async function(joined){
     if(joined) return;
@@ -3429,6 +3430,35 @@ document.getElementById('forgotPasswordLink').addEventListener('click', function
 });
 document.getElementById('forgotBackLink').addEventListener('click', function(){ showAuthView('login'); });
 
+// ---- Email typo check (e.g. name@gmail.col -> name@gmail.com) ----
+const MAIL_DOMAIN_FIX = { 'gmial.com':'gmail.com','gmai.com':'gmail.com','gmal.com':'gmail.com','gamil.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','gmail.col':'gmail.com','gmail.cm':'gmail.com','gmail.nl':'gmail.com','hotmail.con':'hotmail.com','hotmail.col':'hotmail.com','hotmail.co':'hotmail.com','hotnail.com':'hotmail.com','hotmial.com':'hotmail.com','outlook.con':'outlook.com','outlook.col':'outlook.com','outlook.co':'outlook.com','icloud.con':'icloud.com','icloud.col':'icloud.com','icloud.co':'icloud.com','iclould.com':'icloud.com','yahoo.con':'yahoo.com','yahoo.col':'yahoo.com','live.con':'live.com','live.col':'live.com' };
+function suggestEmailFix(email){
+  const m = /^([^@\s]+)@([^@\s]+)$/.exec(String(email || '').trim().toLowerCase());
+  if(!m) return null;
+  const fixed = MAIL_DOMAIN_FIX[m[2]];
+  return fixed ? m[1] + '@' + fixed : null;
+}
+// Shows "Did you mean x?" with a one-tap fix. Returns true when it blocked the
+// submit; typing the same address again and resubmitting continues anyway.
+let EMAIL_WARNED = '';
+function warnEmailTypo(errId, inputId, email){
+  const fix = suggestEmailFix(email);
+  if(!fix || EMAIL_WARNED === email.toLowerCase()) return false;
+  EMAIL_WARNED = email.toLowerCase();
+  const el = document.getElementById(errId);
+  el.textContent = '';
+  const wrap = document.createElement('span');
+  wrap.appendChild(document.createTextNode('Did you mean '));
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn'; b.textContent = fix;
+  b.style.cssText = 'display:inline;min-height:0;padding:0;text-decoration:underline;color:inherit;font:inherit;';
+  b.addEventListener('click', function(){ document.getElementById(inputId).value = fix; el.style.display = 'none'; });
+  wrap.appendChild(b);
+  wrap.appendChild(document.createTextNode('? Tap it to fix, or press the button again if your address is right.'));
+  el.appendChild(wrap);
+  el.style.display = 'block';
+  return true;
+}
+
 document.getElementById('forgotForm').addEventListener('submit', async function(e){
   e.preventDefault();
   const errEl = document.getElementById('forgotError');
@@ -3437,6 +3467,7 @@ document.getElementById('forgotForm').addEventListener('submit', async function(
   if(!supabaseClient){ errEl.textContent = 'Accounts are not set up yet. Please try again later.'; errEl.style.display = 'block'; return; }
   const email = document.getElementById('forgotEmail').value.trim();
   if(!email){ errEl.textContent = 'Please enter your email address.'; errEl.style.display = 'block'; return; }
+  if(warnEmailTypo('forgotError', 'forgotEmail', email)) return;
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
     redirectTo: (API_BASE ? SITE_URL : window.location.origin) + '/app/'
   });
@@ -3579,6 +3610,32 @@ async function fillNamesFromProvider(user){
     }
   } catch(e){}
 }
+
+// ---- Email updates toggle (Account). Stored in the user's metadata. ----
+function emailUpdatesOn(){
+  const m = (currentUser && currentUser.user_metadata) || {};
+  return m.marketing_opt_in !== false;
+}
+function renderEmailUpdatesToggle(){
+  const b = document.getElementById('emailUpdatesToggle'), l = document.getElementById('emailUpdatesLabel');
+  if(!b || !l) return;
+  const on = emailUpdatesOn();
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  l.textContent = 'Email updates: ' + (on ? 'On' : 'Off');
+}
+(function(){
+  const b = document.getElementById('emailUpdatesToggle');
+  if(!b) return;
+  b.addEventListener('click', async function(){
+    if(!supabaseClient || !currentUser) return;
+    const next = !emailUpdatesOn();
+    b.disabled = true;
+    const { data, error } = await supabaseClient.auth.updateUser({ data: { marketing_opt_in: next, marketing_opt_in_at: new Date().toISOString() } });
+    b.disabled = false;
+    if(!error && data && data.user){ currentUser = data.user; }
+    renderEmailUpdatesToggle();
+  });
+})();
 
 function showAuthError(id, message){
   const el = document.getElementById(id);
@@ -3771,6 +3828,8 @@ document.getElementById('signupForm').addEventListener('submit', async function(
 
   if(!firstName || !lastName){ showAuthError('signupError', 'Please enter your first and last name.'); return; }
   if(password.length < 6){ showAuthError('signupError', 'Password must be at least 6 characters.'); return; }
+  if(warnEmailTypo('signupError', 'signupEmail', email)) return;
+  const wantsUpdates = !!document.getElementById('signupUpdates').checked;
 
   let referralCodeUsed = null;
   try{ referralCodeUsed = localStorage.getItem('ags_referral_code'); } catch(e){}
@@ -3778,7 +3837,7 @@ document.getElementById('signupForm').addEventListener('submit', async function(
   const { data, error } = await supabaseClient.auth.signUp({
     email: email,
     password: password,
-    options: { data: { first_name: firstName, last_name: lastName, referral_code_used: referralCodeUsed || null } }
+    options: { data: { first_name: firstName, last_name: lastName, referral_code_used: referralCodeUsed || null, marketing_opt_in: wantsUpdates, marketing_opt_in_at: new Date().toISOString() } }
   });
   if(error){
     showAuthError('signupError', error.message);
