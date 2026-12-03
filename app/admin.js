@@ -202,6 +202,11 @@
   .adm-verified{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:rgba(61,220,132,.16);color:#7ee3a6;font-size:10px;font-weight:700;letter-spacing:.06em;vertical-align:middle}
   .adm-hist{margin:14px 0;padding:12px 14px;border-radius:14px;background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.25);font-size:13px;line-height:1.5}
   .adm-hist div+div{margin-top:6px}
+  .adm-head{flex-wrap:wrap}.adm-jump{order:3;width:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px}.adm-jump::-webkit-scrollbar{display:none}
+  .adm-jump button{flex:none;padding:7px 12px;border-radius:999px;border:1px solid rgba(201,162,74,.35);background:transparent;color:var(--gold);font:600 12px/1 var(--sans);cursor:pointer}.adm-jump button:active{background:rgba(201,162,74,.18)}
+  .adm-sec{scroll-margin-top:118px}
+  .adm-of__item .acts{display:flex;gap:6px}.adm-of__item .acts button{flex:1;padding:9px 0;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font:700 12px/1 var(--sans);cursor:pointer}.adm-of__item .acts button.ok{background:var(--gold);border-color:var(--gold);color:#000}
+  .adm-top a{color:var(--gold);text-decoration:underline;margin:0 8px}
   .adm-hist small{color:var(--muted)}
   `;
   document.head.appendChild(css);
@@ -213,14 +218,15 @@
   sheet.setAttribute('aria-label', 'Admin');
   sheet.innerHTML =
     '<div class="adm-head"><div class="adm-title"><small>AGS</small>Admin</div>' +
-    '<div style="display:flex;gap:8px"><button type="button" class="adm-btn" id="admRefresh">↻</button><button type="button" class="adm-btn" id="admClose">Close</button></div></div>' +
+    '<div style="display:flex;gap:8px"><button type="button" class="adm-btn" id="admRefresh">↻</button><button type="button" class="adm-btn" id="admClose">Close</button></div>' +
+    '<nav class="adm-jump" id="admJump"><button type="button" data-jump="admSecReq">Requests</button><button type="button" data-jump="admSecStats">Numbers</button><button type="button" data-jump="admConciergeSec">Messages</button><button type="button" data-jump="admSecAcc">Accounts</button><button type="button" data-jump="admSecIg">Instagram</button><button type="button" data-jump="admSecGl">Guestlists</button><button type="button" data-jump="admSecPush">Push</button></nav></div>' +
     '<div id="admErr" class="adm-err" hidden></div>' +
     '<button type="button" class="adm-live" id="admLive"><span class="adm-live__dot"></span><span class="adm-live__tx"><b id="admLiveNow">…</b><em id="admLiveSub">people in the app right now</em></span><span class="adm-live__go">›</span></button><div class="adm-live__list" id="admLiveList" hidden></div>' +
     '<div class="adm-sec">Today</div><div class="adm-grid" id="admStats"></div>' +
     '<div class="adm-sec">Filter by party</div><div class="adm-filter" id="admFilter"></div>' +
-    '<div class="adm-sec">Requests to review</div><div id="admReqs"></div>' +
+    '<div class="adm-sec" id="admSecReq">Requests to review</div><div id="admReqs"></div>' +
     '<div class="adm-sec">Changed by guests</div><div id="admChanges"></div>' +
-    '<div class="adm-sec">All time</div><div class="adm-grid" id="admTotals"></div>' +
+    '<div class="adm-sec" id="admSecStats">All time</div><div class="adm-grid" id="admTotals"></div>' +
     '<div class="adm-sec">New accounts · last 14 days</div><div class="adm-chart" id="admChart"></div>' +
     '<div class="adm-sec">Most guests</div><div id="admTop"></div>' +
     '<div class="adm-sec">The drop · Mon, Wed, Fri 16:00</div><div id="admDrops"></div>' +
@@ -228,15 +234,15 @@
     '<div class="adm-sec">Outfit check</div><div id="admOutfits"></div>' +
     '<div class="adm-sec">People in the app per day</div><div id="admActives"></div>' +
     '<div class="adm-sec">Party ratings</div><div id="admRatings"></div>' +
-    '<div class="adm-sec">Accounts</div><button type="button" class="adm-acc-open" id="admAccOpen"><span><b id="admAccCount">All accounts</b><em>Search everyone, see points, requests and no-shows</em></span><span>→</span></button>' +
-    '<div class="adm-sec">Instagram</div><div class="adm-tabs" id="admIgTabs"></div>' +
+    '<div class="adm-sec" id="admSecAcc">Accounts</div><button type="button" class="adm-acc-open" id="admAccOpen"><span><b id="admAccCount">All accounts</b><em>Search everyone, see points, requests and no-shows</em></span><span>→</span></button>' +
+    '<div class="adm-sec" id="admSecIg">Instagram</div><div class="adm-tabs" id="admIgTabs"></div>' +
     '<input type="search" id="admIgSearch" class="adm-ig-search" placeholder="Search name or @handle" autocomplete="off">' +
     '<div id="admIg"></div>' +
-    '<div class="adm-sec">Guestlists</div><div class="adm-tabs" id="admWhen"></div><div id="admEvents"></div>' +
+    '<div class="adm-sec" id="admSecGl">Guestlists</div><div class="adm-tabs" id="admWhen"></div><div id="admEvents"></div>' +
     '<div class="adm-sec">New parties</div>' +
     '<div class="adm-push"><div class="adm-note" id="admNewNote" style="margin:0 0 10px">New parties are announced automatically at 16:00 and 20:00. Just added one? Announce it now.</div>' +
     '<button type="button" id="admNewBtn">Check for new parties</button></div>' +
-    '<div class="adm-sec">Send a notification</div>' +
+    '<div class="adm-sec" id="admSecPush">Send a notification</div>' +
     '<div class="adm-push"><input id="admPushTitle" maxlength="60" placeholder="Title (optional)">' +
     '<textarea id="admPushBody" maxlength="200" placeholder="Message to all members with notifications on"></textarea>' +
     '<button type="button" id="admPushSend">Send to everyone</button>' +
@@ -297,7 +303,7 @@
       return '<div class="adm-top">' + esc(r.name) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) +
         '<span>' + '★'.repeat(Math.round(r.avg)) + ' ' + r.avg + ' (' + r.count + ')</span></div>' +
         (r.comments || []).map(function(c){ return '<div class="adm-note" style="margin:2px 0 8px 12px">' + '★'.repeat(c.rating) + ' “' + esc(c.text) + '”</div>'; }).join('');
-    }).join('') : '<div class="adm-empty">No ratings yet. Guests are asked the day after a party.</div>';
+    }).join('') : '<div class="adm-empty">No ratings yet. Guests are asked the Monday after a party.</div>';
     EVS = s.upcoming || [];
     renderEvents();
     renderFilter();
@@ -1068,6 +1074,7 @@
     if(wf){ setWhen(wf.getAttribute('data-when')); return; }
     const pf = e.target.closest('#admFilter button[data-party]');
     if(pf){ setParty(pf.getAttribute('data-party')); return; }
+    const jb = e.target.closest('[data-jump]'); if(jb){ const t = document.getElementById(jb.getAttribute('data-jump')); if(t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if(e.target.closest('#admAccOpen')){ openAccounts(); return; }
     if(e.target.closest('#admMsgNew')){ openAccounts(); return; }
     if(e.target.closest('#admLive')){ const l = document.getElementById('admLiveList'); l.hidden = !l.hidden; return; }
