@@ -3655,14 +3655,50 @@ function lockAppBehindGate(){
 }
 function unlockAppFromGate(){
   document.body.classList.remove('is-gated');
+  setTimeout(maybeShowFreeIntro, 300);
   setTimeout(maybeShowHeroIntro, 400);
+}
+
+/* ---- One-time full-screen "AGS is free" card (once per person, after the tour) ---- */
+function maybeShowFreeIntro(){
+  if(document.getElementById('freeIntro') || document.body.classList.contains('is-gated')) return;
+  const key = 'ags_free_seen_v1';
+  try{ if(localStorage.getItem(key)) return; } catch(e){}
+  const tour = document.getElementById('welcomeOverlay');
+  if((tour && tour.classList.contains('is-open')) || document.getElementById('onboarding') || document.getElementById('approvedMoment')){ setTimeout(maybeShowFreeIntro, 800); return; }
+  try{ localStorage.setItem(key, '1'); } catch(e){}
+  const el = document.createElement('div');
+  el.id = 'freeIntro';
+  el.className = 'free-intro';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'AGS is free');
+  el.innerHTML =
+    '<div class="free-intro__frame"></div>' +
+    '<div class="free-intro__eyebrow">Amsterdam Guestlist Service</div>' +
+    '<div class="free-intro__big">FREE</div>' +
+    '<div class="free-intro__lead">No catch. No fees to join.</div>' +
+    '<ul class="free-intro__list">' +
+      '<li><span class="free-intro__tick">✓</span>The AGS app<em>Free</em></li>' +
+      '<li><span class="free-intro__tick">✓</span>Your account<em>Free</em></li>' +
+      '<li><span class="free-intro__tick">✓</span>Guestlist requests<em>Free</em></li>' +
+    '</ul>' +
+    '<button type="button" class="free-intro__cta">Show me the parties →</button>' +
+    '<div class="free-intro__fine">Discounted tickets are optional, always through the party&rsquo;s own shop.</div>';
+  document.body.appendChild(el);
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('is-open'); }); });
+  el.querySelector('.free-intro__cta').addEventListener('click', function(){
+    el.classList.remove('is-open');
+    document.body.style.overflow = '';
+    setTimeout(function(){ el.remove(); maybeShowHeroIntro(); }, 350);
+  });
 }
 
 /* ---- Full-screen featured video, once per person per featured party ----
    Shown when the app opens (after login and the welcome tour). ✕ closes it;
    a tap on the video or the button goes straight to the guestlist. */
 function maybeShowHeroIntro(){
-  if(document.getElementById('heroIntro') || document.body.classList.contains('is-gated')) return;
+  if(document.getElementById('heroIntro') || document.getElementById('freeIntro') || document.body.classList.contains('is-gated')) return;
   const ev = featuredHeroEvent();
   if(!ev) return;
   const key = 'ags_intro_seen_' + ev.id;
