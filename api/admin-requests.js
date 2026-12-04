@@ -36,39 +36,48 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const { data, error } = await supabase
-        .from('guestlist_requests')
-        .select('*')
-        .order('event_date', { ascending: true })
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        res.status(500).json({ error: error.message });
-        return;
+      // PostgREST caps one response at 1000 rows, so read in pages (first page tells us if more exist).
+      const PAGE = 1000;
+      const page = function (from) {
+        return supabase.from('guestlist_requests').select('*')
+          .order('event_date', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true })
+          .range(from, from + PAGE - 1);
+      };
+      const first = await page(0);
+      if (first.error) { res.status(500).json({ error: first.error.message }); return; }
+      let data = first.data || [];
+      if (data.length === PAGE) {
+        for (let from = PAGE; from < 30000; from += PAGE) {
+          const nx = await page(from);
+          if (nx.error) { res.status(500).json({ error: nx.error.message }); return; }
+          data = data.concat(nx.data || []);
+          if ((nx.data || []).length < PAGE) break;
+        }
       }
       // Member tier per requester, so Silver+ can be reviewed first.
       const rows = data || [];
-      try {
+      const tasks = [];
+      tasks.push((async function () { try {
         const ids = Array.from(new Set(rows.map(function (r) { return r.user_id; }).filter(Boolean)));
         const pts = {};
-        for (let i = 0; i < ids.length; i += 300) {
-          const { data: pr } = await supabase.from('profiles').select('user_id, points').in('user_id', ids.slice(i, i + 300));
-          (pr || []).forEach(function (p) { pts[p.user_id] = p.points || 0; });
-        }
+        const chunks = [];
+        for (let i = 0; i < ids.length; i += 300) chunks.push(ids.slice(i, i + 300));
+        const parts = await Promise.all(chunks.map(function (c) { return supabase.from('profiles').select('user_id, points').in('user_id', c); }));
+        parts.forEach(function (pt) { (pt.data || []).forEach(function (p) { pts[p.user_id] = p.points || 0; }); });
         rows.forEach(function (r) { r.points = pts[r.user_id] || 0; });
-      } catch (e) { /* optional */ }
+      } catch (e) { /* optional */ } })());
       // Changes guests made themselves (edits / cancellations), newest first.
       let changes = [];
-      try {
+      tasks.push((async function () { try {
         const { data: ch } = await supabase.from('request_changes').select('id, request_id, kind, summary, size_before, size_after, created_at')
           .gte('created_at', new Date(Date.now() - 30 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(200);
         changes = ch || [];
         const byReq = {};
         changes.forEach(function (c) { (byReq[c.request_id] = byReq[c.request_id] || []).push(c); });
         rows.forEach(function (r) { if (byReq[r.id]) r.changes = byReq[r.id]; });
-      } catch (e) { /* optional */ }
+      } catch (e) { /* optional */ } })());
       // Drop perks (priority / +1) claimed for the party of a request.
-      try {
+      tasks.push((async function () { try {
         const { data: dr } = await supabase.from('drops').select('id, kind, event_name, event_date').in('kind', ['priority', 'plusone']).gte('event_date', new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10));
         if (dr && dr.length) {
           const { data: dc } = await supabase.from('drop_claims').select('drop_id, user_id').not('confirmed_at', 'is', null).in('drop_id', dr.map(function (d) { return d.id; }));
@@ -77,15 +86,15 @@ module.exports = async function handler(req, res) {
           (dc || []).forEach(function (c) { const d = byId[c.drop_id]; perk[c.user_id + '|' + d.event_name + '|' + d.event_date] = d.kind; });
           rows.forEach(function (r) { const k = perk[r.user_id + '|' + r.event_name + '|' + String(r.event_date).slice(0, 10)]; if (k) r.drop = k; });
         }
-      } catch (e) { /* optional */ }
+      } catch (e) { /* optional */ } })());
       // Creators (TikTok/Instagram partners) always get priority.
-      try {
+      tasks.push((async function () { try {
         const { data: cr } = await supabase.from('creators').select('user_id');
         const set = new Set((cr || []).map(function (c) { return c.user_id; }));
         rows.forEach(function (r) { if (r.user_id && set.has(r.user_id)) r.creator = true; });
-      } catch (e) { /* optional */ }
+      } catch (e) { /* optional */ } })());
       // Birthday week: the party falls 5 days before to 2 days after the guest's birthday.
-      try {
+      tasks.push((async function () { try {
         const { data: bd } = await supabase.from('birthdays').select('user_id, month, day');
         const bmap = {}; (bd || []).forEach(function (b) { bmap[b.user_id] = b; });
         rows.forEach(function (r) {
@@ -98,8 +107,9 @@ module.exports = async function handler(req, res) {
           });
           if (best >= -2 && best <= 5) r.birthday = true;
         });
-      } catch (e) { /* optional */ }
-            res.status(200).json({ requests: rows, changes: changes });
+      } catch (e) { /* optional */ } })());
+      await Promise.all(tasks);
+      res.status(200).json({ requests: rows, changes: changes });
     } catch (err) {
       res.status(500).json({ error: err.message || 'Unknown error' });
     }

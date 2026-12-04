@@ -42,6 +42,8 @@
   .adm-head{position:sticky;top:calc(env(safe-area-inset-top,0px)*-1);z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 14px;background:linear-gradient(180deg,var(--black) 80%,transparent)}
   .adm-title{font:600 34px/1 var(--serif);color:var(--white)}
   .adm-title small{display:block;font:700 10px/1 var(--sans);letter-spacing:.3em;color:var(--gold);text-transform:uppercase;margin-bottom:8px}
+  .adm-btn.is-spin{opacity:.6}.adm-btn.is-spin{animation:admSpin .8s linear infinite}@keyframes admSpin{to{transform:rotate(360deg)}}
+  .adm-updated{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--gold);color:#111;font:600 12px/1 var(--sans);letter-spacing:.08em;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:5}.adm-updated.is-on{opacity:1;transform:translate(-50%,0)}
   .adm-btn{min-height:40px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--white);font:600 12px/1 var(--sans);letter-spacing:.08em;border-radius:2px;cursor:pointer}
   .adm-sec{margin:22px 0 10px;font:700 11px/1 var(--sans);letter-spacing:.26em;color:var(--gold);text-transform:uppercase}
   .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -981,12 +983,25 @@
     const row = e.target.closest('[data-acc]'); if(row) openAccount(row.getAttribute('data-acc'));
   });
 
+  let REFRESHING = false;
   async function refresh(){
+    if(REFRESHING) return;
+    REFRESHING = true;
+    const btn = document.getElementById('admRefresh');
+    if(btn){ btn.disabled = true; btn.classList.add('is-spin'); }
     showErr('');
-    loadConciergeAdmin();
-    loadDropsAdmin();
-    try{ await Promise.all([loadStats(), loadReqs()]); }
+    // Main numbers and requests first; the slower extras load in parallel and never block them.
+    loadConciergeAdmin(); loadDropsAdmin(); loadLive();
+    try{ await Promise.all([loadStats(), loadReqs()]); if(btn) btn.setAttribute('title', 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })); flashUpdated(); }
     catch(e){ showErr(e.message === 'Unauthorized' ? 'This account has no admin access.' : e.message); }
+    REFRESHING = false;
+    if(btn){ btn.disabled = false; btn.classList.remove('is-spin'); }
+  }
+  function flashUpdated(){
+    let t = document.getElementById('admUpdated');
+    if(!t){ t = document.createElement('div'); t.id = 'admUpdated'; t.className = 'adm-updated'; sheet.appendChild(t); }
+    t.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    t.classList.add('is-on'); clearTimeout(flashUpdated._t); flashUpdated._t = setTimeout(function(){ t.classList.remove('is-on'); }, 1800);
   }
 
   // two-tap send so a broadcast never goes out by accident
@@ -1047,7 +1062,7 @@
         (l.people.length ? l.people.map(function(p){ return '<div class="adm-live__p"><span></span>' + esc(p.name) + (p.screen ? ' <em>' + esc(p.screen) + '</em>' : '') + '</div>'; }).join('') : '<div class="adm-empty">Nobody logged in right now.</div>');
     } catch(e){ document.getElementById('admLiveSub').textContent = 'Could not load'; }
   }
-  function open(){ PARTY = ''; sheet.classList.add('is-open'); document.body.style.overflow = 'hidden'; refresh(); loadLive(); clearInterval(LIVE_T); LIVE_T = setInterval(function(){ if(sheet.classList.contains('is-open') && !document.hidden){ loadLive(); loadConciergeAdmin(); } }, 20000); }
+  function open(){ PARTY = ''; sheet.classList.add('is-open'); document.body.style.overflow = 'hidden'; refresh(); clearInterval(LIVE_T); LIVE_T = setInterval(function(){ if(sheet.classList.contains('is-open') && !document.hidden){ loadLive(); loadConciergeAdmin(); } }, 20000); }
   function close(){ clearInterval(LIVE_T); clearInterval(CHAT_T); chatLayer.classList.remove('is-open'); sheet.classList.remove('is-open'); listLayer.classList.remove('is-open'); detailLayer.classList.remove('is-open'); listCtx = null; document.body.style.overflow = ''; }
 
   document.getElementById('admClose').addEventListener('click', close);

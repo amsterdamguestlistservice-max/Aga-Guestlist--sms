@@ -15,13 +15,17 @@ module.exports = async function handler(req, res) {
     const dayStart = new Date(today + 'T00:00:00+01:00').toISOString();
     const weekStart = new Date(Date.now() - 7 * 864e5).toISOString();
 
+    const sinceActives = new Date(Date.now() - 29 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    const viewsP = sb.from('event_views').select('event_id').limit(20000);
+    const ratingsP = sb.from('party_ratings').select('event_name, event_date, rating, comment, created_at').order('created_at', { ascending: false }).limit(1000);
+    const activesP = sb.from('daily_actives').select('day, user_id').gte('day', sinceActives).limit(50000);
     const [members, subs, reqs, lists, events, allReqs, referred] = await Promise.all([
       sb.from('profiles').select('user_id', { count: 'exact', head: true }),
       sb.from('push_subscriptions').select('endpoint, created_at'),
       sb.from('guestlist_requests').select('id, status, event_name, event_date, total_guests, created_at').gte('event_date', today),
       sb.from('event_guestlists').select('event_id, enabled, capacity, claimed_count, deadline').gte('deadline', new Date(Date.now() - 3 * 864e5).toISOString()), // last 3 days stay, to mark no-shows
       loadEvents(),
-      sb.from('guestlist_requests').select('status, total_guests, event_name, event_date').range(0, 19999),
+      (async function () { let out = []; for (let f = 0; f < 30000; f += 1000) { const r = await sb.from('guestlist_requests').select('status, total_guests, event_name, event_date').order('id', { ascending: true }).range(f, f + 999); out = out.concat(r.data || []); if ((r.data || []).length < 1000) break; } return { data: out }; })(),
       sb.from('profiles').select('user_id', { count: 'exact', head: true }).not('referred_by', 'is', null)
     ]);
 
@@ -77,7 +81,7 @@ module.exports = async function handler(req, res) {
     // Unique app users who opened each party (useful for sponsors).
     const viewsBy = {};
     try {
-      const { data: vw } = await sb.from('event_views').select('event_id').limit(20000);
+      const { data: vw } = await viewsP;
       (vw || []).forEach(function (v) { viewsBy[v.event_id] = (viewsBy[v.event_id] || 0) + 1; });
     } catch (e) { /* optional */ }
     const upcoming = (lists.data || []).map(function (g) {
@@ -93,7 +97,7 @@ module.exports = async function handler(req, res) {
     // Party ratings (1-5 stars) from guests the day after.
     let ratings = [];
     try {
-      const { data: rt } = await sb.from('party_ratings').select('event_name, event_date, rating, comment, created_at').order('created_at', { ascending: false }).limit(1000);
+      const { data: rt } = await ratingsP;
       const by = {};
       (rt || []).forEach(function (r) {
         const k = r.event_name + '|' + r.event_date;
@@ -109,7 +113,7 @@ module.exports = async function handler(req, res) {
     let actives = [];
     try {
       const since = new Date(Date.now() - 29 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
-      const { data: da } = await sb.from('daily_actives').select('day, user_id').gte('day', since).limit(50000);
+      const { data: da } = await activesP;
       const by = {};
       (da || []).forEach(function (r) { const o = by[r.day] || (by[r.day] = { day: r.day, total: 0, members: 0 }); o.total++; if (r.user_id) o.members++; });
       for (let i = 29; i >= 0; i--) {
