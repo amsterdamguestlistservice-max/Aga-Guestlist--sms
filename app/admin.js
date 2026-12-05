@@ -71,6 +71,7 @@
   .adm-chart .c div{width:100%;background:linear-gradient(180deg,var(--gold-light),#9c7a2e);min-height:2px;border-radius:2px 2px 0 0}
   .adm-chart .c i{font-style:normal;font-size:9px;color:var(--muted)}
   .adm-chart .c.today div{background:var(--white)}
+  .adm-chart--wk{gap:3px;padding:14px 8px 10px}.adm-chart--wk .c i{font-size:8px;letter-spacing:-.02em}
   .adm-top{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);background:var(--charcoal);margin-bottom:6px;font-size:14px;color:var(--white)}
   .adm-top span{color:var(--gold-light);white-space:nowrap}
   .adm-req,.adm-ev{cursor:pointer}
@@ -230,6 +231,7 @@
     '<div class="adm-sec">Changed by guests</div><div id="admChanges"></div>' +
     '<div class="adm-sec" id="admSecStats">All time</div><div class="adm-grid" id="admTotals"></div>' +
     '<div class="adm-sec">New accounts · last 14 days</div><div class="adm-chart" id="admChart"></div>' +
+    '<div class="adm-sec">Requests per week · last 12 weeks</div><div id="admWeekNums"></div><div class="adm-chart adm-chart--wk" id="admWeekChart"></div><div class="adm-note" id="admWeekNote" style="margin-top:6px"></div>' +
     '<div class="adm-sec">Most guests</div><div id="admTop"></div>' +
     '<div class="adm-sec">The drop · Mon, Wed, Fri 16:00</div><div id="admDrops"></div>' +
     '<div class="adm-sec" id="admConciergeSec">Concierge & messages</div><button type="button" class="adm-acc-open" id="admMsgNew" style="margin-bottom:10px"><span><b>✉️ Message someone</b><em>Search any account and write to them privately in the app</em></span><span>→</span></button><div id="admConcierge"></div>' +
@@ -282,6 +284,20 @@
       const dd = new Date(d.date + 'T12:00:00');
       return '<div class="c' + (i === days.length - 1 ? ' today' : '') + '"><b>' + (d.n || '') + '</b><div style="height:' + Math.round(d.n / max * 100) + '%"></div><i>' + dd.getDate() + '</i></div>';
     }).join('');
+    const wk = s.requestsWeekly || [];
+    if(wk.length){
+      const wmax = Math.max(1, ...wk.map(function(w){ return w.n; }));
+      const cur = wk[wk.length - 1].n, prev = wk.length > 1 ? wk[wk.length - 2].n : 0;
+      const done = wk.slice(0, -1), avg = done.length ? Math.round(done.reduce(function(n, w){ return n + w.n; }, 0) / done.length) : 0;
+      const best = wk.reduce(function(b, w){ return w.n > b.n ? w : b; }, wk[0]);
+      const bd = new Date(best.week + 'T12:00:00');
+      document.getElementById('admWeekNums').innerHTML = '<div class="adm-act__nums"><div><b>' + cur + '</b><span>this week</span></div><div><b>' + prev + '</b><span>last week</span></div><div><b>' + avg + '</b><span>avg / week</span></div></div>';
+      document.getElementById('admWeekChart').innerHTML = wk.map(function(w, i){
+        const dd = new Date(w.week + 'T12:00:00');
+        return '<div class="c' + (i === wk.length - 1 ? ' today' : '') + '" title="Week of ' + w.week + ': ' + w.n + '"><b>' + (w.n || '') + '</b><div style="height:' + Math.round(w.n / wmax * 100) + '%"></div><i>' + dd.getDate() + '/' + (dd.getMonth() + 1) + '</i></div>';
+      }).join('');
+      document.getElementById('admWeekNote').textContent = 'Weeks start on Monday, all requests counted when made. Busiest: week of ' + bd.getDate() + '/' + (bd.getMonth() + 1) + ' with ' + best.n + '.';
+    }
     const top = s.topEvents || [];
     document.getElementById('admTop').innerHTML = top.length ? top.map(function(t, i){
       return '<div class="adm-top">' + (i + 1) + '. ' + esc(t.name) + '<span>' + t.guests + ' guests</span></div>';

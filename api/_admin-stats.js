@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
       sb.from('guestlist_requests').select('id, status, event_name, event_date, total_guests, created_at').gte('event_date', today),
       sb.from('event_guestlists').select('event_id, enabled, capacity, claimed_count, deadline').gte('deadline', new Date(Date.now() - 3 * 864e5).toISOString()), // last 3 days stay, to mark no-shows
       loadEvents(),
-      (async function () { let out = []; for (let f = 0; f < 30000; f += 1000) { const r = await sb.from('guestlist_requests').select('status, total_guests, event_name, event_date').order('id', { ascending: true }).range(f, f + 999); out = out.concat(r.data || []); if ((r.data || []).length < 1000) break; } return { data: out }; })(),
+      (async function () { let out = []; for (let f = 0; f < 30000; f += 1000) { const r = await sb.from('guestlist_requests').select('status, total_guests, event_name, event_date, created_at').order('id', { ascending: true }).range(f, f + 999); out = out.concat(r.data || []); if ((r.data || []).length < 1000) break; } return { data: out }; })(),
       sb.from('profiles').select('user_id', { count: 'exact', head: true }).not('referred_by', 'is', null)
     ]);
 
@@ -55,6 +55,16 @@ module.exports = async function handler(req, res) {
     // All-time guestlist numbers
     const all = allReqs.data || [];
     const st = function (r) { return String(r.status || 'pending').trim().toLowerCase(); };
+    // Requests made per week (Mon-Sun, Amsterdam), last 12 weeks, all statuses.
+    const monday = function (iso) {
+      const d = new Date(ams(iso) + 'T12:00:00Z'); const off = (d.getUTCDay() + 6) % 7;
+      return new Date(d.getTime() - off * 864e5).toISOString().slice(0, 10);
+    };
+    const thisMon = monday(new Date().toISOString());
+    const weeks12 = [];
+    for (let i = 11; i >= 0; i--) weeks12.push({ week: new Date(new Date(thisMon + 'T12:00:00Z').getTime() - i * 7 * 864e5).toISOString().slice(0, 10), n: 0 });
+    const wIdx = {}; weeks12.forEach(function (w, i) { wIdx[w.week] = i; });
+    all.forEach(function (r) { if (!r.created_at) return; const i = wIdx[monday(r.created_at)]; if (i !== undefined) weeks12[i].n++; });
     let approvedReq = 0, approvedGuests = 0, noShows = 0, declined = 0;
     const topMap = {};
     all.forEach(function (r) {
@@ -131,6 +141,7 @@ module.exports = async function handler(req, res) {
       accountsTotal: accountsTotal || members.count || 0,
       accountsMonth: accountsMonth,
       signups14: days14,
+      requestsWeekly: weeks12,
       requestsTotal: all.length,
       approvedRequests: approvedReq,
       approvedGuests: approvedGuests,
