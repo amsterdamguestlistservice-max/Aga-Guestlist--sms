@@ -819,6 +819,19 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "zenda-2026-12-19",
+    name: "Zenda",
+    date: "2026-12-19",
+    venue: "MEWE · Amsterdam",
+    image: "events/zenda-2026-12-19.jpg",
+    description: "Zenda at MEWE Amsterdam with Rezaie, Noah Staal and Szhongo. Hosted by MC Shockwave.",
+    guestlistStatus: "soon",
+    ticketUrl: "#",
+    guestlistUrl: "#guestlist",
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "nema-2026-12-05",
     name: "NEMA",
     date: "2026-12-05",
