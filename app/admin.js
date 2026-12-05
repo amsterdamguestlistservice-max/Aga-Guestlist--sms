@@ -89,6 +89,8 @@
   .adm-ig > div{flex:1;min-width:0}
   .adm-ig a{color:var(--gold-light);font-weight:600;text-decoration:none;word-break:break-all}
   .adm-ig small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .adm-ig__open{cursor:pointer}.adm-ig__h{color:var(--gold-light);font-weight:600;word-break:break-all}
+  .adm-ig a.adm-ig__go{display:inline-block;margin-top:5px;font:600 11px/1 var(--sans);color:var(--muted);letter-spacing:.04em}
   .adm-ig .g{display:flex;gap:4px}
   .adm-ig .g button{min-width:34px;min-height:32px;border:1px solid var(--line);background:transparent;color:var(--muted);font:700 11px/1 var(--sans);cursor:pointer}
   .adm-ig .g button.on{border-color:var(--gold);background:var(--gold);color:#000}
@@ -588,6 +590,7 @@
     } catch(err){ showErr(err.message); (on || off).disabled = false; }
   });
   [sheet, detailLayer, listLayer, accLayer].forEach(function(L){ L.addEventListener('click', function(e){
+    if(e.target.closest('a.adm-ig__go')) return;
     const p = e.target.closest('[data-profile]');
     if(p){ e.preventDefault(); e.stopPropagation(); openProfile(p.getAttribute('data-profile'), p.getAttribute('data-from') || ''); return; }
     const br = e.target.closest('[data-backreq]');
@@ -654,7 +657,7 @@
     REQS.slice().sort(function(a, b){ return String(a.created_at) < String(b.created_at) ? -1 : 1; }).forEach(function(r){
       const h = igHandle(r.instagram); if(!h) return;
       const o = by[h] || (by[h] = { handle: h, name: '', gender: '', parties: {}, requests: 0, last: '' });
-      o.name = fullName(r); o.requests++;
+      o.name = fullName(r); o.requests++; if(r.user_id) o.uid = r.user_id;
       if(r.gender === 'man' || r.gender === 'woman') o.gender = r.gender;
       o.parties[r.event_name] = 1; if(String(r.event_date) > o.last) o.last = String(r.event_date);
     });
@@ -671,8 +674,11 @@
     if(!list.length){ box.innerHTML = '<div class="adm-empty">Nobody here.</div>'; return; }
     box.innerHTML = list.slice(0, IG_SHOW).map(function(p){
       const parties = Object.keys(p.parties);
-      return '<div class="adm-ig"><div><a href="https://instagram.com/' + encodeURIComponent(p.handle) + '" target="_blank" rel="noopener">@' + esc(p.handle) + '</a>' +
-        '<small>' + esc(p.name) + ' · ' + p.requests + ' request' + (p.requests > 1 ? 's' : '') + ' · ' + esc(parties.slice(0, 2).join(', ')) + (parties.length > 2 ? ' +' + (parties.length - 2) : '') + '</small></div>' +
+      const sub = '<small>' + esc(p.name) + ' · ' + p.requests + ' request' + (p.requests > 1 ? 's' : '') + ' · ' + esc(parties.slice(0, 2).join(', ')) + (parties.length > 2 ? ' +' + (parties.length - 2) : '') + '</small>';
+      const igUrl = 'https://instagram.com/' + encodeURIComponent(p.handle);
+      return '<div class="adm-ig">' + (p.uid
+        ? '<div class="adm-ig__open" data-profile="' + esc(p.uid) + '"><span class="adm-ig__h">@' + esc(p.handle) + '</span>' + sub + '<a class="adm-ig__go" href="' + igUrl + '" target="_blank" rel="noopener">Instagram ↗</a></div>'
+        : '<div><a href="' + igUrl + '" target="_blank" rel="noopener">@' + esc(p.handle) + '</a>' + sub + '</div>') +
         '<div class="g" data-ig="' + esc(p.handle) + '"><button type="button" data-g="man" class="' + (p.gender === 'man' ? 'on' : '') + '" aria-label="Man">M</button><button type="button" data-g="woman" class="' + (p.gender === 'woman' ? 'on' : '') + '" aria-label="Woman">V</button></div></div>';
     }).join('') + (list.length > IG_SHOW ? '<button type="button" class="adm-ig-more" id="admIgMore">Show more (' + (list.length - IG_SHOW) + ')</button>' : '') +
       '<button type="button" class="adm-ig-more" id="admIgCopy">Copy these ' + list.length + ' handles</button><div class="adm-note" id="admIgNote"></div>';
