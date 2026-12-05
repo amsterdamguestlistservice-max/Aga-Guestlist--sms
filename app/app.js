@@ -2946,7 +2946,6 @@ function openInboxLink(url){
   const u = String(url || '');
   if(/[?&]rate=1/.test(u)){ maybeAskForPartyRating(true); return; }
   if(/[?&]perks=1/.test(u)){ openRewardsSheet(); return; }
-  if(/[?&]outfits=1/.test(u)){ openOutfits(); return; }
   if(/[?&]event=/.test(u)){ openEventFromLink(u); return; }
   switchTab(/guestlist|request/i.test(u) ? 'account' : 'events');
 }
@@ -6032,10 +6031,8 @@ async function openOutfits(){
     }
   });
 }
-(function(){
-  try{ renderOutfitEntry(); } catch(e){}
-  try{ if(/[?&]outfits=1/.test(location.search)) setTimeout(openOutfits, 1300); } catch(e){}
-})();
+// Outfit check is switched off: the home-screen entry and the ?outfits=1 link are no longer started.
+// (The code and member data stay in place, so it can be switched back on by restoring these two calls.)
 
 
 /* ---------- Apple Wallet pass ----------
