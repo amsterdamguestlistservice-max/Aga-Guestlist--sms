@@ -980,6 +980,11 @@
       catch(e){ showErr(e.message); return; }
       const c = document.getElementById('admAccCount'); if(c) c.textContent = 'All accounts (' + ACC.length + ')';
     }
+    if(!(ACC || []).some(function(x){ return x.id === uid; })){
+      // The cached list can be older than the newest sign-ups: reload it once before giving up.
+      try{ ACC = (await api('/api/ags?fn=admin-members')).members || []; }catch(e){ showErr(e.message); return; }
+      const c2 = document.getElementById('admAccCount'); if(c2) c2.textContent = 'All accounts (' + ACC.length + ')';
+    }
     if(!(ACC || []).some(function(x){ return x.id === uid; })){ showErr('No account found for this guest.'); return; }
     openAccount(uid, from);
   }
@@ -1031,7 +1036,7 @@
     REFRESHING = true;
     const btn = document.getElementById('admRefresh');
     if(btn){ btn.disabled = true; btn.classList.add('is-spin'); }
-    showErr('');
+    showErr(''); ACC = null;
     // Main numbers and requests first; the slower extras load in parallel and never block them.
     loadConciergeAdmin(); loadDropsAdmin(); loadLive();
     try{ await Promise.all([loadStats(), loadReqs()]); if(btn) btn.setAttribute('title', 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })); flashUpdated(); }
