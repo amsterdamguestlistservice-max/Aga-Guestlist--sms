@@ -71,6 +71,7 @@
   .adm-chart .c div{width:100%;background:linear-gradient(180deg,var(--gold-light),#9c7a2e);min-height:2px;border-radius:2px 2px 0 0}
   .adm-chart .c i{font-style:normal;font-size:9px;color:var(--muted)}
   .adm-chart .c.today div{background:var(--white)}
+  .adm-reqday{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);font:700 12px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.adm-reqday span{font-weight:500;letter-spacing:.06em;color:var(--muted);text-transform:none}.adm-reqday:first-child{margin-top:4px}
   .adm-chart--wk{gap:3px;padding:14px 8px 10px}.adm-chart--wk .c i{font-size:8px;letter-spacing:-.02em}
   .adm-top{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);background:var(--charcoal);margin-bottom:6px;font-size:14px;color:var(--white)}
   .adm-top span{color:var(--gold-light);white-space:nowrap}
@@ -726,21 +727,26 @@
     }).join('');
   }
   function renderReqs(){
-    // Silver+ members are reviewed first (a Silver perk), then by name.
+    // Soonest party first. Within the same party: creators, birthdays, drops, Silver+, verified, then by name.
     // Verified guest = was on a list before (approved, party already happened).
     const today0 = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
     const verified = new Set(REQS.filter(function(x){ return st(x) === 'approved' && String(x.event_date) < today0 && x.user_id; }).map(function(x){ return x.user_id; }));
     const pending = PENDING.filter(function(x){ return !PARTY || x.event_name === PARTY; }).slice().sort(function(a, b){
-      return ((b.creator ? 1 : 0) - (a.creator ? 1 : 0)) || ((b.birthday ? 1 : 0) - (a.birthday ? 1 : 0)) || ((b.drop ? 1 : 0) - (a.drop ? 1 : 0)) || ((b.points >= 50 ? 1 : 0) - (a.points >= 50 ? 1 : 0)) || ((verified.has(b.user_id) ? 1 : 0) - (verified.has(a.user_id) ? 1 : 0)) || byName(a, b);
+      return String(a.event_date).slice(0, 10).localeCompare(String(b.event_date).slice(0, 10)) || String(a.event_name).localeCompare(String(b.event_name)) || ((b.creator ? 1 : 0) - (a.creator ? 1 : 0)) || ((b.birthday ? 1 : 0) - (a.birthday ? 1 : 0)) || ((b.drop ? 1 : 0) - (a.drop ? 1 : 0)) || ((b.points >= 50 ? 1 : 0) - (a.points >= 50 ? 1 : 0)) || ((verified.has(b.user_id) ? 1 : 0) - (verified.has(a.user_id) ? 1 : 0)) || byName(a, b);
     });
     const box = document.getElementById('admReqs');
     if(!pending.length){ box.innerHTML = '<div class="adm-empty">' + (PARTY ? 'No requests waiting for ' + esc(PARTY) + '.' : 'All caught up. No requests waiting.') + '</div>'; return; }
+    const dayCount = {}; pending.forEach(function(x){ const k = String(x.event_date).slice(0, 10) + '|' + x.event_name; dayCount[k] = (dayCount[k] || 0) + 1; });
+    let lastKey = '';
     box.innerHTML = pending.map(function(x){
+      const key = String(x.event_date).slice(0, 10) + '|' + x.event_name;
+      const head = key !== lastKey ? '<div class="adm-reqday">' + (String(x.event_date).slice(0, 10) === today0 ? 'Today · ' : '') + esc(day(x.event_date)) + ' · ' + esc(x.event_name) + '<span>' + dayCount[key] + ' waiting</span></div>' : '';
+      lastKey = key;
       const ig = String(x.instagram || '').replace(/^@/, '');
       const extra = Array.isArray(x.additional_guests) && x.additional_guests.length
         ? '<br>+ ' + x.additional_guests.map(function(g){ return esc(((g.firstName || g.first_name || g.name || '') + ' ' + (g.lastName || g.last_name || '')).trim()); }).join(', ') : '';
       const tier = x.points >= 300 ? 'VIP' : x.points >= 150 ? 'Gold' : x.points >= 50 ? 'Silver' : '';
-      return '<div class="adm-req" data-id="' + esc(x.id) + '"><h4>' + nameLink(x, (x.first_name || '') + ' ' + (x.last_name || '')) +
+      return head + '<div class="adm-req" data-id="' + esc(x.id) + '"><h4>' + nameLink(x, (x.first_name || '') + ' ' + (x.last_name || '')) +
         (tier ? ' <span class="adm-tier adm-tier--' + tier.toLowerCase() + '">★ ' + tier + '</span>' : '') +
         (x.creator ? '<span class="adm-creator">⭐ CREATOR</span>' : '') +
         (x.birthday ? '<span class="adm-bday">🎂 BIRTHDAY</span>' : '') +
