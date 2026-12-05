@@ -87,6 +87,16 @@ module.exports = async function handler(req, res) {
           rows.forEach(function (r) { const k = perk[r.user_id + '|' + r.event_name + '|' + String(r.event_date).slice(0, 10)]; if (k) r.drop = k; });
         }
       } catch (e) { /* optional */ } })());
+      // Profile photo from the member's profile, shown on the request card.
+      tasks.push((async function () { try {
+        const ids = Array.from(new Set(rows.map(function (r) { return r.user_id; }).filter(Boolean)));
+        const ph = {};
+        for (let i = 0; i < ids.length; i += 300) {
+          const { data: mp } = await supabase.from('member_profiles').select('user_id, avatar_url').in('user_id', ids.slice(i, i + 300));
+          (mp || []).forEach(function (x) { if (x.avatar_url) ph[x.user_id] = x.avatar_url; });
+        }
+        rows.forEach(function (r) { if (r.user_id && ph[r.user_id]) r.photo = ph[r.user_id]; });
+      } catch (e) { /* optional */ } })());
       // Creators (TikTok/Instagram partners) always get priority.
       tasks.push((async function () { try {
         const { data: cr } = await supabase.from('creators').select('user_id');

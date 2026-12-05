@@ -34,14 +34,17 @@ module.exports = async function handler(req, res) {
       users.push.apply(users, list);
       if (list.length < 1000) break;
     }
-    const [profiles, numbers, reqs, subs, creators, bdays] = await Promise.all([
+    const [profiles, numbers, reqs, subs, creators, bdays, mprof] = await Promise.all([
       sb.from('profiles').select('user_id, points, referred_by').range(0, 19999),
       sb.from('member_numbers').select('user_id, member_no').range(0, 19999),
       sb.from('guestlist_requests').select('user_id, status, event_date, instagram, phone, created_at').not('user_id', 'is', null).order('created_at', { ascending: true }).range(0, 49999),
       sb.from('push_subscriptions').select('user_id').range(0, 19999),
       sb.from('creators').select('user_id, handle, added_at'),
-      sb.from('birthdays').select('user_id, month, day')
+      sb.from('birthdays').select('user_id, month, day'),
+      sb.from('member_profiles').select('user_id, display_name, bio, avatar_url, is_public, instagram').range(0, 19999)
     ]);
+    const mp = {};
+    ((mprof && mprof.data) || []).forEach(function (x) { mp[x.user_id] = x; });
     const pts = {}, ref = {}, no = {}, push = {}, st = {};
     const invites = {}, cr = {}, bd = {};
     const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -69,7 +72,8 @@ module.exports = async function handler(req, res) {
         points: pts[u.id] || 0, referred: !!ref[u.id], push: !!push[u.id],
         requests: s.requests || 0, approved: s.approved || 0, noShows: s.noShows || 0,
         verified: !!s.verified, lastParty: s.last || null, ig: s.ig || '', phone: s.phone || '',
-        creator: !!cr[u.id], creatorHandle: (cr[u.id] && cr[u.id].handle) || '', creatorSince: (cr[u.id] && cr[u.id].added_at) || null, invites: invites[u.id] || 0, birthday: bd[u.id] || ''
+        creator: !!cr[u.id], creatorHandle: (cr[u.id] && cr[u.id].handle) || '', creatorSince: (cr[u.id] && cr[u.id].added_at) || null, invites: invites[u.id] || 0, birthday: bd[u.id] || '',
+        photo: (mp[u.id] && mp[u.id].avatar_url) || '', nick: (mp[u.id] && mp[u.id].display_name) || '', bio: (mp[u.id] && mp[u.id].bio) || '', isPublic: !!(mp[u.id] && mp[u.id].is_public)
       };
     }).sort(function (a, b) { return (b.joined || '').localeCompare(a.joined || ''); });
     res.status(200).json({ members: rows });

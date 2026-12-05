@@ -153,6 +153,13 @@
   .adm-acc-filters{display:flex;gap:6px;overflow-x:auto;margin:10px 0 12px;scrollbar-width:none}
   .adm-acc-filters button{flex:none;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:none;color:#fff;font:600 12px/1 var(--sans);cursor:pointer}
   .adm-acc-filters button.on{background:var(--gold);color:#000;border-color:var(--gold)}
+  .adm-av{flex:none;width:40px;height:40px;border-radius:50%;background:#1a1a1a center/cover no-repeat;border:1px solid rgba(212,175,55,.45);display:flex;align-items:center;justify-content:center;font:700 14px/1 var(--sans);color:var(--gold);text-decoration:none}
+  .adm-av--sm{width:34px;height:34px;font-size:12px}
+  .adm-av--lg{width:112px;height:112px;font-size:34px;border-width:2px}
+  .adm-prof{display:flex;gap:14px;align-items:center;margin:4px 0 12px}
+  .adm-prof__tx{min-width:0}.adm-prof__tx b{display:block;font-size:16px;color:#fff}.adm-prof__tx em{display:block;font-style:normal;font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .adm-pub{display:inline-block;font:700 10px/1 var(--sans);letter-spacing:.1em;padding:3px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.25);color:var(--muted);margin-top:6px}
+  .adm-req__top{display:flex;gap:10px;align-items:center}.adm-req__top h4{flex:1;min-width:0}
   .adm-acc{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.07);cursor:pointer}
   .adm-acc__no{flex:none;width:46px;font:700 11px/1 var(--sans);color:var(--gold);letter-spacing:.04em}
   .adm-acc__tx{flex:1;min-width:0}.adm-acc__tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -746,13 +753,13 @@
       const extra = Array.isArray(x.additional_guests) && x.additional_guests.length
         ? '<br>+ ' + x.additional_guests.map(function(g){ return esc(((g.firstName || g.first_name || g.name || '') + ' ' + (g.lastName || g.last_name || '')).trim()); }).join(', ') : '';
       const tier = x.points >= 300 ? 'VIP' : x.points >= 150 ? 'Gold' : x.points >= 50 ? 'Silver' : '';
-      return head + '<div class="adm-req" data-id="' + esc(x.id) + '"><h4>' + nameLink(x, (x.first_name || '') + ' ' + (x.last_name || '')) +
+      return head + '<div class="adm-req" data-id="' + esc(x.id) + '"><div class="adm-req__top">' + avatarHtml(x.photo, (x.first_name || '') + ' ' + (x.last_name || ''), '') + '<h4>' + nameLink(x, (x.first_name || '') + ' ' + (x.last_name || '')) +
         (tier ? ' <span class="adm-tier adm-tier--' + tier.toLowerCase() + '">★ ' + tier + '</span>' : '') +
         (x.creator ? '<span class="adm-creator">⭐ CREATOR</span>' : '') +
         (x.birthday ? '<span class="adm-bday">🎂 BIRTHDAY</span>' : '') +
         (verified.has(x.user_id) ? '<span class="adm-verified">✓ VERIFIED</span>' : '') +
         (x.drop === 'priority' ? '<span class="adm-dropchip">⚡ DROP</span>' : x.drop === 'plusone' ? '<span class="adm-dropchip">+1 DROP</span>' : '') +
-        (x.changes && x.changes.length ? '<span class="adm-edited">✏️ EDITED</span>' : '') + '</h4>' +
+        (x.changes && x.changes.length ? '<span class="adm-edited">✏️ EDITED</span>' : '') + '</h4></div>' +
         '<div class="ev">' + esc(x.event_name) + ' · ' + esc(day(x.event_date)) + '</div>' +
         '<div class="meta">' + (x.total_guests || 1) + ' guest' + ((x.total_guests || 1) > 1 ? 's' : '') +
         (x.age ? ' · ' + esc(x.age) + ' y' : '') + (x.gender ? ' · ' + esc(x.gender) : '') +
@@ -910,6 +917,11 @@
 
   // ---------- all accounts ----------
   let ACC = null, ACC_Q = '', ACC_F = 'all', ACC_SHOW = 60;
+  const avatarHtml = function(url, name, cls){
+    const ini = (String(name || '?').trim().split(/\s+/).map(function(w){ return w[0]; }).join('').slice(0, 2) || '?').toUpperCase();
+    return url ? '<a class="adm-av ' + (cls || '') + '" href="' + esc(url) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(url).replace(/'/g, '%27') + '\')" aria-label="Open photo"></a>'
+               : '<span class="adm-av ' + (cls || '') + '">' + esc(ini) + '</span>';
+  };
   const tierOf = function(p){ return p >= 300 ? 'VIP' : p >= 150 ? 'Gold' : p >= 50 ? 'Silver' : ''; };
   async function openAccounts(){
     accLayer.classList.add('is-open'); accLayer.scrollTop = 0;
@@ -928,6 +940,7 @@
     if(ACC_F === 'noshow') return m.noShows > 0;
     if(ACC_F === 'never') return !m.requests;
     if(ACC_F === 'nopush') return !m.push;
+    if(ACC_F === 'photo') return !!m.photo;
     return true;
   }
   function renderAccounts(full){
@@ -940,7 +953,7 @@
     const chip = function(f, l){ return '<button type="button" data-accf="' + f + '" class="' + (ACC_F === f ? 'on' : '') + '">' + l + ' ' + n(f) + '</button>'; };
     const rows = list.slice(0, ACC_SHOW).map(function(m){
       const t = tierOf(m.points);
-      return '<div class="adm-acc" data-acc="' + esc(m.id) + '"><span class="adm-acc__no">' + (m.no ? 'Nº ' + String(m.no).padStart(4, '0') : '') + '</span>' +
+      return '<div class="adm-acc" data-acc="' + esc(m.id) + '">' + avatarHtml(m.photo, m.name || m.email, 'adm-av--sm') + '<span class="adm-acc__no">' + (m.no ? 'Nº ' + String(m.no).padStart(4, '0') : '') + '</span>' +
         '<span class="adm-acc__tx"><b>' + esc(m.name || m.email) + (m.creator ? ' <span class="adm-creator">⭐</span>' : '') + (m.verified ? ' <span class="adm-verified">✓</span>' : '') + (t ? ' <span class="adm-tier adm-tier--' + t.toLowerCase() + '">★ ' + t + '</span>' : '') + '</b>' +
         '<em>' + esc(m.email) + (m.ig ? ' · @' + esc(m.ig) : '') + '</em></span>' +
         '<span class="adm-acc__r"><b>' + m.points + ' pts</b>' + m.requests + ' req' + (m.noShows ? ' · ' + m.noShows + ' NS' : '') + '</span></div>';
@@ -952,7 +965,7 @@
         '<input type="search" id="admAccSearch" class="adm-ig-search" placeholder="Search name, email, @handle, phone or Nº" autocomplete="off" value="' + esc(ACC_Q) + '">' +
         '<div class="adm-acc-filters" id="admAccFilters"></div><div id="admAccList"></div>';
     }
-    document.getElementById('admAccFilters').innerHTML = chip('all', 'All') + chip('creator', '⭐ Creators') + chip('verified', '✓ Verified') + chip('silver', '★ Silver+') + chip('noshow', 'No-shows') + chip('never', 'No requests') + chip('nopush', 'No notifications');
+    document.getElementById('admAccFilters').innerHTML = chip('all', 'All') + chip('creator', '⭐ Creators') + chip('verified', '✓ Verified') + chip('silver', '★ Silver+') + chip('noshow', 'No-shows') + chip('never', 'No requests') + chip('nopush', 'No notifications') + chip('photo', '📷 With photo');
     document.getElementById('admAccList').innerHTML = '<div class="adm-note" style="margin:0 0 6px">' + list.length + ' shown</div>' + listHtml;
   }
   async function openProfile(uid, from){
@@ -970,6 +983,7 @@
     const t = tierOf(m.points);
     const d = function(iso){ return iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
     let html = '<div class="adm-head"><div class="adm-title"><small>' + (m.no ? 'AGS Nº ' + String(m.no).padStart(4, '0') : 'Account') + '</small>' + esc(m.name || m.email) + '</div>' + (from ? '<button type="button" class="adm-btn" data-backreq="' + esc(from) + '">Back</button>' : '<button type="button" class="adm-btn" data-close="admDetail">Back</button>') + '</div>' +
+      '<div class="adm-prof">' + avatarHtml(m.photo, m.name || m.email, 'adm-av--lg') + '<div class="adm-prof__tx">' + (m.nick ? '<b>' + esc(m.nick) + '</b>' : '') + (m.bio ? '<em>' + esc(m.bio) + '</em>' : (m.photo || m.nick ? '' : '<em>No profile yet</em>')) + ((m.photo || m.nick || m.bio) ? '<span class="adm-pub">' + (m.isPublic ? 'PUBLIC PROFILE' : 'PRIVATE PROFILE') + '</span>' : '') + '</div></div>' +
       (m.creator ? '<span class="adm-creator">⭐ CREATOR</span> ' : '') + (m.verified ? '<span class="adm-verified">✓ VERIFIED GUEST</span> ' : '') + (t ? '<span class="adm-tier adm-tier--' + t.toLowerCase() + '">★ ' + t + '</span>' : '') +
       (m.birthday ? ' <span class="adm-bday">🎂 ' + esc(m.birthday) + '</span>' : '') +
       (m.creator
