@@ -5207,15 +5207,16 @@ function showPointsToast(n){
 /* ================================================================
    NOTIFICATION ASK — right after a request, when it's obviously useful.
    ================================================================ */
-function pushAskHtml(){
+function pushAskHtml(opts){
+  opts = opts || {};
   try{
     if(typeof pushSupported !== 'undefined' && pushSupported && pushPermission() === 'default'){
-      return '<div class="push-ask"><div class="push-ask__title">Know the second you’re in</div>' +
-        '<p class="push-ask__text">Turn on notifications and we’ll tell you the moment you’re approved, remind you on the night, and ping you when a spot opens up.</p>' +
+      return '<div class="push-ask"><div class="push-ask__title">' + (opts.title || 'Know the second you’re in') + '</div>' +
+        '<p class="push-ask__text">' + (opts.text || 'Turn on notifications and we’ll tell you the moment you’re approved, remind you on the night, and ping you when a spot opens up.') + '</p>' +
         '<button type="button" class="btn btn--solid push-ask__btn">Turn on notifications</button></div>';
     }
     if(isIosDevice() && !isStandaloneApp()){
-      return '<div class="push-ask"><div class="push-ask__title">Get notified when you’re in</div>' +
+      return '<div class="push-ask"><div class="push-ask__title">' + (opts.storeTitle || 'Get notified when you’re in') + '</div>' +
         '<p class="push-ask__text">On iPhone, notifications work in the AGS app. Download it free and log in with this account.</p>' +
         '<a class="btn btn--solid push-ask__store" href="' + APP_STORE_URL + '" rel="noopener" style="text-decoration:none">Download on the App Store</a></div>';
     }
@@ -5426,8 +5427,10 @@ function maybeCelebrateApproval(){
       '<div class="vip-card__row"><span>' + (label === 'Tonight' ? 'Tonight' : label === 'Tomorrow' ? 'Tomorrow' : formatDate(r.event_date)) + (evA && evA.time ? ' · ' + escHtml(evA.time) : '') + '</span><span>' + escHtml(String(r.event_venue || '').split('·')[0].trim()) + '</span></div>' +
       '<div class="vip-card__row"><span>' + (r.total_guests > 1 ? r.total_guests + ' guests' : '1 guest') + '</span><span>Valid ID required</span></div>' +
     '</div>' +
+    pushAskHtml({ title: 'Don’t miss your night', text: 'Turn on notifications for your reminder on the night and a heads-up when new parties open.', storeTitle: 'Get your reminder on the night' }) +
     '<button type="button" class="btn btn--solid" data-a="share">Share to your story</button><button type="button" class="btn" data-a="close">Close</button>';
   document.body.appendChild(el);
+  try{ bindPushAsk(el); } catch(e){}
   requestAnimationFrame(function(){ el.classList.add('is-in'); });
   haptic('success');
   try{ AppSound.play('success'); } catch(e){}
