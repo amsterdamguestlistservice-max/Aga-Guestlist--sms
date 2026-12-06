@@ -206,6 +206,9 @@
   .adm-chg__tx b{display:block;font-size:14px}
   .adm-chg__tx em{display:block;font-style:normal;color:var(--muted);font-size:12px}
   .adm-chg.is-new{border-color:var(--gold)}
+  .adm-show{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(143,209,158,.12);color:#8fd19e;font-size:11px;font-weight:600}
+  .adm-show.bad{background:rgba(229,115,115,.14);color:#e57373}
+  .adm-imp textarea{width:100%;min-height:120px;background:#111;color:#fff;border:1px solid #333;padding:10px;font-size:13px}
   .adm-edited{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:rgba(212,175,55,.15);color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.06em;vertical-align:middle}
   .adm-bday{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#ff5f8f;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
   .adm-creator{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#f6e7b0,#c9a24a);color:#120d03;font-size:10px;font-weight:800;letter-spacing:.06em;vertical-align:middle}
@@ -767,6 +770,7 @@
         (x.drop === 'priority' ? '<span class="adm-dropchip">⚡ DROP</span>' : x.drop === 'plusone' ? '<span class="adm-dropchip">+1 DROP</span>' : '') +
         (x.changes && x.changes.length ? '<span class="adm-edited">✏️ EDITED</span>' : '') + '</h4></div>' +
         '<div class="ev">' + esc(x.event_name) + ' · ' + esc(day(x.event_date)) + '</div>' +
+        (showChip(x) ? '<div style="margin:2px 0 4px">' + showChip(x) + '</div>' : '') +
         '<div class="meta">' + (x.total_guests || 1) + ' guest' + ((x.total_guests || 1) > 1 ? 's' : '') +
         (x.age ? ' · ' + esc(x.age) + ' y' : '') + (x.gender ? ' · ' + esc(x.gender) : '') +
         (ig ? ' · <a href="https://instagram.com/' + encodeURIComponent(ig) + '" target="_blank" rel="noopener">@' + esc(ig) + '</a>' : '') + extra + '</div>' +
@@ -819,6 +823,18 @@
   function dl(rows){ return '<dl class="adm-dl">' + rows.filter(function(r){ return r[1] !== '' && r[1] != null; }).map(function(r){ return '<div><span class="k">' + esc(r[0]) + '</span><b>' + r[1] + '</b></div>'; }).join('') + '</dl>'; }
   function waNumber(p){ let n = String(p || '').replace(/[^0-9+]/g, ''); if(n.indexOf('+') === 0) n = n.slice(1); else if(n.indexOf('00') === 0) n = n.slice(2); else if(n.indexOf('06') === 0) n = '31' + n.slice(1); return n; }
 
+  // Show-up record: "came 3 of 5" from past approved requests (API adds shows_came / shows_past).
+  function showRate(x){
+    const past = Number(x.shows_past) || 0;
+    if(!past) return '';
+    const came = Number(x.shows_came) || 0;
+    return 'Came ' + came + ' of ' + past + (Number(x.shows_missing) ? ' (+' + x.shows_missing + ' guests missing)' : '');
+  }
+  function showChip(x){
+    const t = showRate(x); if(!t) return '';
+    const bad = (Number(x.shows_past) - Number(x.shows_came)) > 0;
+    return '<span class="adm-show' + (bad ? ' bad' : '') + '">' + esc(t) + '</span>';
+  }
   function openDetail(id){
     const x = REQS.find(function(r){ return String(r.id) === String(id); });
     if(!x){ return; }
@@ -835,7 +851,9 @@
         ['Instagram', ig ? '<a href="https://instagram.com/' + encodeURIComponent(ig) + '" target="_blank" rel="noopener">@' + esc(ig) + '</a>' : ''],
         ['Phone', x.phone ? '<a href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a>' : ''],
         ['Email', x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : ''],
-        ['Requested', esc(created)]
+        ['Requested', esc(created)],
+        ['Show-up record', esc(showRate(x))],
+        ['Confirmed', x.confirmed_at ? '✓ ' + esc(ago(x.confirmed_at)) : (s === 'approved' ? 'Not yet' : '')]
       ]);
     if(x.changes && x.changes.length){
       html += '<div class="adm-hist"><b>Changed by the guest</b>' + x.changes.map(function(c){
@@ -902,15 +920,65 @@
     const guestTotal = approved.reduce(function(n, r){ return n + (Number(r.total_guests) || 1); }, 0);
     const tab = function(f, label){ return '<button type="button" data-filter="' + f + '" class="' + (listCtx.filter === f ? 'on' : '') + '">' + label + ' (' + count(f) + ')</button>'; };
     listLayer.innerHTML =
-      '<div class="adm-head"><div class="adm-title"><small>' + esc(day(listCtx.date)) + ' · ' + guestTotal + ' guests on the list</small>' + esc(listCtx.name) + '</div>' +
+      '<div class="adm-head"><div class="adm-title"><small>' + esc(day(listCtx.date)) + ' · ' + guestTotal + ' guests on the list · ' + approved.filter(function(r){ return r.confirmed_at; }).length + '/' + approved.length + ' confirmed</small>' + esc(listCtx.name) + '</div>' +
       '<button type="button" class="adm-btn" data-close="admList">Back</button></div>' +
       '<div class="adm-tabs">' + tab('all', 'All') + tab('approved', 'Approved') + tab('pending', 'Pending') + tab('declined', 'Declined') + '</div>' +
       (shown.length ? shown.map(function(r){
         const nsBtn = (st(r) === 'approved' && String(r.event_date) <= todayAms()) ? '<button type="button" class="adm-ns" data-noshow="' + esc(r.id) + '">No-show</button>' : '';
-        return '<div class="adm-row" data-open="' + esc(r.id) + '"><div><b>' + nameLink(r) + '</b><small>' + (r.total_guests || 1) + ' guest' + ((r.total_guests || 1) > 1 ? 's' : '') + (Number(r.missing_guests) ? ' · ' + r.missing_guests + ' didn\'t come' : '') + (r.instagram ? ' · @' + esc(String(r.instagram).replace(/^@/, '')) : '') + '</small></div><div style="display:flex;align-items:center"><span class="adm-pill ' + esc(st(r)) + '">' + esc(r.status || 'Pending') + '</span>' + nsBtn + '</div></div>';
+        return '<div class="adm-row" data-open="' + esc(r.id) + '"><div><b>' + nameLink(r) + '</b><small>' + (r.total_guests || 1) + ' guest' + ((r.total_guests || 1) > 1 ? 's' : '') + (Number(r.missing_guests) ? ' · ' + r.missing_guests + ' didn\'t come' : '') + (r.confirmed_at ? ' · ✓ confirmed' : '') + (r.instagram ? ' · @' + esc(String(r.instagram).replace(/^@/, '')) : '') + '</small></div><div style="display:flex;align-items:center"><span class="adm-pill ' + esc(st(r)) + '">' + esc(r.status || 'Pending') + '</span>' + nsBtn + '</div></div>';
       }).join('') : '<div class="adm-empty">No requests here.</div>') +
+      (approved.length && String(listCtx.date) <= todayAms() ? '<div class="adm-push" style="margin-top:16px"><button type="button" id="admImport">Import check-ins (paste names)</button><div class="adm-note">Paste the checked-in names from Attendium. See who did not show up and mark them in one tap.</div></div>' : '') +
       (approved.length ? '<div class="adm-push" style="margin-top:16px"><button type="button" id="admCopyNames">Copy guestlist names</button><div class="adm-note" id="admCopyNote">Copies every approved name (incl. their guests) to send to the door.</div></div>' : '');
   }
+
+  // ---------- import check-ins ----------
+  const norm = function(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  function openImport(){
+    const lay = document.getElementById('admImportLayer') || (function(){ const d = document.createElement('div'); d.id = 'admImportLayer'; d.className = listLayer.className; d.setAttribute('style', listLayer.getAttribute('style') || ''); listLayer.parentNode.appendChild(d); return d; })();
+    lay.className = listLayer.className.replace('is-open', '') + ' is-open';
+    lay.innerHTML = '<div class="adm-head"><div class="adm-title"><small>' + esc(listCtx.name) + ' · ' + esc(day(listCtx.date)) + '</small>Import check-ins</div><button type="button" class="adm-btn" id="admImpClose">Back</button></div>' +
+      '<div class="adm-imp"><div class="adm-note" style="margin-bottom:8px">Paste the names that checked in (Attendium export, one name per line or comma separated).</div><textarea id="admImpText" placeholder="Jan Jansen\nSanne de Vries"></textarea><button type="button" class="adm-btn" id="admImpRun" style="margin-top:10px">Compare with the list</button><div id="admImpOut"></div></div>';
+    lay.querySelector('#admImpClose').onclick = function(){ lay.classList.remove('is-open'); renderList(); };
+    lay.onclick = function(e){
+      const mb = e.target.closest('[data-impns]'); if(mb){ impMark(mb); return; }
+      if(e.target.closest('#admImpRun')) impRun();
+    };
+  }
+  function impRun(){
+    const txt = document.getElementById('admImpText').value;
+    const names = txt.split(/[\n,;]+/).map(norm).filter(Boolean);
+    if(!names.length){ document.getElementById('admImpOut').innerHTML = '<div class="adm-empty">Paste some names first.</div>'; return; }
+    const hit = function(n){ return names.some(function(c){ return c === n || (n && (c.indexOf(n) >= 0 || n.indexOf(c) >= 0) && Math.min(c.length, n.length) >= 6); }); };
+    const rows = REQS.filter(function(r){ return r.event_name === listCtx.name && String(r.event_date) === listCtx.date && st(r) === 'approved'; });
+    const out = rows.map(function(r){
+      const people = [fullName(r)].concat((Array.isArray(r.additional_guests) ? r.additional_guests : []).map(gName).filter(Boolean));
+      const flags = people.map(function(n){ return hit(norm(n)); });
+      return { r: r, people: people, flags: flags, came: flags.filter(Boolean).length };
+    });
+    const none = out.filter(function(o){ return o.came === 0; });
+    const part = out.filter(function(o){ return o.came > 0 && o.came < o.people.length; });
+    const ok = out.length - none.length - part.length;
+    const row = function(o, full){
+      const miss = o.people.filter(function(n, i){ return !o.flags[i]; });
+      return '<div class="adm-row"><div><b>' + esc(fullName(o.r)) + '</b><small>' + (full ? 'nobody found' : 'missing: ' + esc(miss.join(', '))) + ' · ' + o.people.length + ' on the list</small></div>' +
+        '<button type="button" class="adm-ns" data-impns="' + esc(o.r.id) + '" data-miss="' + (full ? 'all' : miss.length) + '">' + (full ? 'No-show' : 'Mark ' + miss.length + ' missing') + '</button></div>';
+    };
+    document.getElementById('admImpOut').innerHTML = '<div class="adm-note" style="margin:14px 0">' + ok + ' fully matched · ' + part.length + ' partly · ' + none.length + ' not found. Check the names before marking: spelling can differ (guests may be on another name).</div>' +
+      (none.length ? '<div class="adm-sec">Nobody found (' + none.length + ')</div>' + none.map(function(o){ return row(o, true); }).join('') : '') +
+      (part.length ? '<div class="adm-sec">Part of group missing (' + part.length + ')</div>' + part.map(function(o){ return row(o, false); }).join('') : '');
+  }
+  async function impMark(btn){
+    const id = btn.getAttribute('data-impns'), miss = btn.getAttribute('data-miss');
+    btn.disabled = true; btn.textContent = '…';
+    try{
+      const body = miss === 'all' ? { id: id, status: 'No-Show' } : { id: id, missing_guests: Number(miss) };
+      await api('/api/admin-requests', { method: 'POST', body: body });
+      const x = REQS.find(function(r){ return String(r.id) === String(id); });
+      if(x){ if(miss === 'all') x.status = 'No-Show'; else x.missing_guests = Number(miss); }
+      btn.textContent = 'Marked ✓';
+    } catch(e){ btn.disabled = false; btn.textContent = 'Retry'; showErr(e.message); }
+  }
+
   function copyNames(){
     const rows = REQS.filter(function(r){ return r.event_name === listCtx.name && String(r.event_date) === listCtx.date && st(r) === 'approved'; });
     const names = [];
@@ -1182,6 +1250,7 @@
       const o = e.target.closest('[data-open]');
       if(o){ openDetail(o.getAttribute('data-open')); return; }
       if(e.target.closest('#admCopyNames')){ copyNames(); return; }
+      if(e.target.closest('#admImport')){ openImport(); return; }
       const s2 = e.target.closest('.adm-acts button[data-set]');
       if(s2 && !s2.disabled) setStatus(s2.closest('.adm-acts').getAttribute('data-id'), s2.getAttribute('data-set'), s2);
     });

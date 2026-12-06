@@ -87,6 +87,26 @@ module.exports = async function handler(req, res) {
           rows.forEach(function (r) { const k = perk[r.user_id + '|' + r.event_name + '|' + String(r.event_date).slice(0, 10)]; if (k) r.drop = k; });
         }
       } catch (e) { /* optional */ } })());
+      // Show-up record per requester, from their own past approved requests
+      // (Approved = came, No-Show = did not). Shown as a chip on the request card.
+      (function () {
+        try {
+          const todayAms = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+          const rec = {};
+          rows.forEach(function (r) {
+            if (!r.user_id || String(r.event_date).slice(0, 10) >= todayAms) return;
+            const st = String(r.status || '').trim().toLowerCase();
+            if (st !== 'approved' && st !== 'no-show') return;
+            const o = rec[r.user_id] || (rec[r.user_id] = { came: 0, past: 0, missing: 0 });
+            o.past++; if (st === 'approved') o.came++;
+            o.missing += Number(r.missing_guests) || 0;
+          });
+          rows.forEach(function (r) {
+            const o = r.user_id && rec[r.user_id];
+            r.shows_came = o ? o.came : 0; r.shows_past = o ? o.past : 0; r.shows_missing = o ? o.missing : 0;
+          });
+        } catch (e) { /* optional */ }
+      })();
       // Profile photo from the member's profile, shown on the request card.
       tasks.push((async function () { try {
         const ids = Array.from(new Set(rows.map(function (r) { return r.user_id; }).filter(Boolean)));

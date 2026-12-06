@@ -42,7 +42,7 @@ function reminderText(r) {
   return {
     title: 'Tonight: ' + r.event_name + ' 🔑',
     body: who + ' on the guestlist at ' + (r.event_venue || 'the venue').split(' · ')[0] +
-      '. Arrive on time and bring your ID — see you tonight!'
+      '. Tap to confirm you\'re coming, or release your spot so someone else can go. No-shows lose 2 points per person.'
   };
 }
 
@@ -54,7 +54,7 @@ function eveText(r) {
   return {
     title: 'Tomorrow: ' + r.event_name + ' 🔑',
     body: who + ' on the guestlist at ' + (r.event_venue || 'the venue').split(' · ')[0] +
-      '. Bring your ID and arrive on time. Can\'t make it? Cancel in the app so someone else gets your spot.'
+      '. Bring your ID and arrive on time. Can\'t make it? Release your spot in the app so someone else gets it. No-shows lose 2 points per person.'
   };
 }
 
@@ -157,6 +157,37 @@ async function sendRatePushes(supabase, opts) {
   return { mode: reminder ? 'tuesday_reminder' : 'monday', requests: (rows || []).length, pushed: pushed };
 }
 
+
+// Evening run (Amsterdam 19:00 or later): guests approved for tonight who have
+// not confirmed yet get one more nudge. Confirming is one tap; releasing frees
+// the spot for the waitlist. Once per request (confirm_nudge_sent_at).
+async function sendConfirmNudges(supabase, opts) {
+  const now = new Date();
+  const hour = Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }));
+  if (hour < 19 && !(opts && opts.force)) return { skipped: 'not_evening' };
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+  const { data: rows, error } = await supabase
+    .from('guestlist_requests')
+    .select('id, user_id, event_name, event_venue, event_date, total_guests')
+    .eq('status', 'Approved')
+    .eq('event_date', today)
+    .is('confirmed_at', null)
+    .is('confirm_nudge_sent_at', null);
+  if (error) return { error: error.message };
+  if (opts && opts.dryRun) return { date: today, wouldNudge: (rows || []).length };
+  let pushed = 0;
+  for (const r of rows || []) {
+    const people = Math.max(1, Number(r.total_guests) || 1);
+    const text = {
+      title: 'Still coming tonight? 🔑',
+      body: r.event_name + ': one tap to confirm. Not coming? Release your spot so someone else can go. A no-show costs ' + (people * 2) + ' points.'
+    };
+    if (await pushReminder(supabase, r, text, './index.html?confirm=1')) pushed++;
+    await supabase.from('guestlist_requests').update({ confirm_nudge_sent_at: new Date().toISOString() }).eq('id', r.id);
+  }
+  return { date: today, requests: (rows || []).length, pushed: pushed };
+}
+
 async function pushReminder(supabase, r, text, url) {
   if (r.user_id) await saveInbox(r.user_id, { title: text.title, body: text.body, url: url || './index.html' });
   if (!r.user_id || !process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
@@ -215,9 +246,10 @@ module.exports = async function handler(req, res) {
       const weeklyPush = await sendWeeklyPush(supabase, { dryRun: true, force: true });
       const newEventsPush = await sendNewEventsPush(supabase, { dryRun: true });
       const eveReminders = await sendEveReminders(supabase, { dryRun: true, force: true });
+      const confirmNudges = await sendConfirmNudges(supabase, { dryRun: true, force: true });
       const ratePushes = await sendRatePushes(supabase, { dryRun: true, force: true });
       const stillThinking = await sendStillThinking(supabase, { dryRun: true, force: true });
-      res.status(200).json({ ok: true, dryRun: true, date: today, tonightPush: tonightPush, weeklyPush: weeklyPush, newEventsPush: newEventsPush, eveReminders: eveReminders, ratePushes: ratePushes, stillThinking: stillThinking, wouldRemind: (rows || []).length,
+      res.status(200).json({ ok: true, dryRun: true, date: today, tonightPush: tonightPush, weeklyPush: weeklyPush, newEventsPush: newEventsPush, eveReminders: eveReminders, confirmNudges: confirmNudges, ratePushes: ratePushes, stillThinking: stillThinking, wouldRemind: (rows || []).length,
         guests: (rows || []).map(function (r) { return { event: r.event_name, first_name: r.first_name, party: r.total_guests }; }) });
       return;
     }
@@ -225,7 +257,7 @@ module.exports = async function handler(req, res) {
     let pushed = 0, emailed = 0, unreachable = 0;
     for (const r of rows || []) {
       const text = reminderText(r);
-      const p = await pushReminder(supabase, r, text);
+      const p = await pushReminder(supabase, r, text, './index.html?confirm=1');
       const e = await sendGuestEmail('reminder', r);
       if (p) pushed++;
       if (e) emailed++;
@@ -260,6 +292,9 @@ module.exports = async function handler(req, res) {
     // Evening run: "Tomorrow" reminder for guests approved for tomorrow.
     let eveReminders = null;
     try { eveReminders = await sendEveReminders(supabase); } catch (e) { eveReminders = { error: String(e && e.message || e) }; }
+    // Evening run: guests of tonight who still have not confirmed.
+    let confirmNudges = null;
+    try { confirmNudges = await sendConfirmNudges(supabase); } catch (e) { confirmNudges = { error: String(e && e.message || e) }; }
     // Afternoon run: "Rate your night" for yesterday's guests.
     let ratePushes = null;
     try { ratePushes = await sendRatePushes(supabase); } catch (e) { ratePushes = { error: String(e && e.message || e) }; }
@@ -269,7 +304,7 @@ module.exports = async function handler(req, res) {
     if (plannerPush && (plannerPush.queued || plannerPush.skipped === 'already_sent')) stillThinking = { skipped: 'planner_push_today' };
     else { try { stillThinking = await sendStillThinking(supabase); } catch (e) { stillThinking = { error: String(e && e.message || e) }; } }
 
-    res.status(200).json({ ok: true, date: today, requests: (rows || []).length, pushed, emailed, unreachable, waitlistNotified, tonightPush, weeklyPush, newEventsPush, plannerPush, wrappedPush, dropPush, eveReminders, ratePushes, stillThinking });
+    res.status(200).json({ ok: true, date: today, requests: (rows || []).length, pushed, emailed, unreachable, waitlistNotified, tonightPush, weeklyPush, newEventsPush, plannerPush, wrappedPush, dropPush, eveReminders, confirmNudges, ratePushes, stillThinking });
   } catch (err) {
     res.status(500).json({ ok: false, error: String(err && err.message || err) });
   }

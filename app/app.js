@@ -4620,7 +4620,7 @@ async function loadNextNight(){
   try{
     const { data } = await supabaseClient
       .from('guestlist_requests')
-      .select('id,event_name,event_venue,event_date,status,total_guests,first_name,last_name,additional_guests,approved_at')
+      .select('id,event_name,event_venue,event_date,status,total_guests,first_name,last_name,additional_guests,approved_at,confirmed_at')
       .eq('user_id', currentUser.id)
       .gte('event_date', todayAmsterdam())
       .order('event_date', { ascending: true });
@@ -4644,6 +4644,40 @@ async function loadNextNight(){
 function amsHour(){ try{ return Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Amsterdam' }).format(new Date())) % 24; } catch(e){ return new Date().getHours(); } }
 let nightTimer = null;
 // Night mode: from 18:00 on the night you're on the list, the top of the app becomes your night.
+
+/* "Are you coming?" - one tap confirmation on the day (and the day before). */
+function confirmWindowOpen(r){
+  if(String(r.status || '').trim().toLowerCase() !== 'approved') return false;
+  const d = String(r.event_date).slice(0, 10), t = todayAmsterdam();
+  const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+  return d === t || d === tomorrow;
+}
+function confirmHtml(r, cls){
+  if(!confirmWindowOpen(r)) return '';
+  if(r.confirmed_at) return '<div class="next-night__confirmed">Confirmed \u2713 We\u2019ll expect you</div>';
+  const pts = Math.max(1, Number(r.total_guests) || 1) * 2;
+  return '<button type="button" class="btn btn--solid next-night__confirm ' + (cls || '') + '" data-confirm="' + escHtml(r.id) + '">I\u2019m coming \u2713</button>' +
+    '<div class="next-night__confirmnote">Not coming? Release your spot so someone else can go. A no-show costs ' + pts + ' points.</div>';
+}
+function bindConfirm(box, r){
+  const b = box.querySelector('[data-confirm]');
+  if(!b) return;
+  b.addEventListener('click', async function(){
+    b.disabled = true; b.textContent = 'Confirming\u2026';
+    try{
+      const { data, error } = await supabaseClient.rpc('confirm_guestlist_request', { p_request_id: r.id });
+      if(error || !data || !data.success) throw error || new Error('failed');
+      r.confirmed_at = new Date().toISOString();
+      const note = b.nextElementSibling; if(note && note.classList.contains('next-night__confirmnote')) note.remove();
+      const ok = document.createElement('div'); ok.className = 'next-night__confirmed'; ok.textContent = 'Confirmed \u2713 We\u2019ll expect you';
+      b.replaceWith(ok);
+      try{ AppSound.play('release'); }catch(e){}
+    } catch(err){ b.disabled = false; b.textContent = 'I\u2019m coming \u2713'; }
+  });
+  // Opened from the reminder push: bring the button into view.
+  try{ if(/[?&]confirm=1/.test(location.search)){ b.scrollIntoView({ block: 'center', behavior: 'smooth' }); b.classList.add('is-pulse'); } } catch(e){}
+}
+
 function renderNightHero(box, r){
   const ev = findEventFor(r.event_name, r.event_date);
   const meta = currentUser && currentUser.user_metadata || {};
@@ -4659,6 +4693,7 @@ function renderNightHero(box, r){
     '<div class="night-hero__venue">' + escHtml(venue) + (ev && ev.time ? ' · doors ' + escHtml(ev.time) : '') + '</div>' +
     '<div class="night-hero__clock" id="nightClock"></div><div class="night-hero__clocklabel" id="nightClockLabel"></div>' +
     '<div class="night-hero__ticket"><div><small>Name on the list</small><b>' + escHtml(name) + '</b></div><em>' + ((r.total_guests || 1) > 1 ? r.total_guests + ' guests' : 'Just you') + '</em></div>' +
+    confirmHtml(r, 'night-hero__confirm') +
     '<button type="button" class="night-hero__door" id="nightDoor">Show at the door</button>' +
     '<div class="night-hero__row">' +
       '<a href="' + mapsLinkFor(r.event_venue) + '" target="_blank" rel="noopener"><span>📍</span>Route</a>' +
@@ -4669,6 +4704,7 @@ function renderNightHero(box, r){
   box.hidden = false;
   document.body.classList.add('is-night');
   document.getElementById('nightDoor').addEventListener('click', function(){ openTonight(true); });
+  bindConfirm(box, r);
   const sh = document.getElementById('nightShare'); if(sh) sh.addEventListener('click', function(){ if(ev) shareStory(ev, sh); });
   function tick(){
     const c = document.getElementById('nightClock'), l = document.getElementById('nightClockLabel'); if(!c){ clearInterval(nightTimer); return; }
@@ -4712,6 +4748,7 @@ function renderNextNight(){
     (approved && walletAvailable() ? '<button type="button" class="wallet-btn" id="nextNightWallet" aria-label="Add to Apple Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="#fff"/><rect x="2.5" y="7.5" width="19" height="3" fill="#36a7e0"/><rect x="2.5" y="10" width="19" height="3" fill="#f6b63c"/><rect x="2.5" y="12.5" width="19" height="3" fill="#ef5a5a"/><path d="M2.5 15h6.5a3 3 0 006 0h6.5v1a3 3 0 01-3 3h-13a3 3 0 01-3-3z" fill="#fff"/></svg><span><small>Add to</small>Apple Wallet</span></button>' : '') +
     (ev ? '<button type="button" class="next-night__share" id="nextNightShare">Share to your story ↗</button>' : '') +
     (approved && ev && MY_REF_CODE ? '<button type="button" class="next-night__share" id="nextNightInvite">Bring a friend · you both get bonus points ↗</button>' : '') +
+    confirmHtml(r) +
     '<button type="button" class="next-night__release" id="nextNightRelease">Can’t make it? Release your spot</button>' +
     (nextNightRows.length > 1 ? '<div class="next-night__more">+ ' + (nextNightRows.length - 1) + ' more upcoming request' + (nextNightRows.length > 2 ? 's' : '') + ' in your account</div>' : '');
   box.hidden = false;
@@ -4729,6 +4766,7 @@ function renderNextNight(){
     document.getElementById('nextNightDetails').addEventListener('click', function(){ openEventSheet(ev); });
     document.getElementById('nextNightName').addEventListener('click', function(){ openEventSheet(ev); });
   }
+  bindConfirm(box, r);
   // Two taps to release, so it never happens by accident.
   const rel = document.getElementById('nextNightRelease');
   rel.addEventListener('click', async function(){
