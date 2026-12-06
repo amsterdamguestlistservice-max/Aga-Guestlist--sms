@@ -12,7 +12,7 @@
 //      whoever referred them, plus a push notification to the referrer
 //
 // On a new "No-Show" (only meaningful after an approval):
-//   1. deducts NO_SHOW_PENALTY points from that guest's profile
+//   1. deducts NO_SHOW_PER_PERSON points from that guest's profile
 //      (the total can go below 0)
 //   2. sends that guest a personal push notification explaining why
 //
@@ -40,8 +40,8 @@ const { createClient } = require('@supabase/supabase-js');
 const POINTS_PER_APPROVAL = 10;
 const REFERRAL_BONUS_POINTS = 20;
 const WELCOME_BONUS_POINTS = 10; // for the invited friend, on their first approval
-const NO_SHOW_PENALTY = 15;
 const PARTIAL_NO_SHOW_PER_PERSON = 2;
+const NO_SHOW_PER_PERSON = 2; // a full no-show costs 2 points for every person on the request
 
 
 // Guest emails use the shared template in _guest-email.js.
@@ -199,17 +199,21 @@ module.exports = async function handler(req, res) {
 
     // ---- No-show: deduct points, notify, done ----
     if (justMarkedNoShow) {
-      const newPoints = await addPoints(supabase, record.user_id, -NO_SHOW_PENALTY);
+      const people = Math.max(1, Number(record.total_guests) || 1);
+      const penalty = people * NO_SHOW_PER_PERSON;
+      const newPoints = await addPoints(supabase, record.user_id, -penalty);
       const eventName = record.event_name || 'your event';
 
       // Warn after the 1st no-show; tell them about the block after the 2nd.
       let policyLine = '';
+      let blockedUntilText = '';
       try {
         const { data: st } = await supabase.rpc('ags_no_show_status', { p_request_id: record.id });
         const row = Array.isArray(st) ? st[0] : st;
         if (row && row.no_shows >= 2 && row.blocked_until) {
+          blockedUntilText = formatDate(row.blocked_until);
           policyLine = ' You can\'t request the guestlist for ' + eventName + ' until ' +
-            formatDate(row.blocked_until) + '. You can still buy tickets.';
+            blockedUntilText + '. You can still buy tickets.';
         } else if (row && row.no_shows === 1) {
           policyLine = ' Warning: one more no-show for ' + eventName +
             ' and you can\'t request its guestlist for 2 weeks.';
@@ -220,11 +224,12 @@ module.exports = async function handler(req, res) {
         supabase,
         record.user_id,
         'Amsterdam Guestlist Service',
-        'You were marked as a no-show for ' + eventName +
-          '. -' + NO_SHOW_PENALTY + ' points (total: ' + newPoints + ').' + policyLine
+        'You were marked as a no-show for ' + eventName + '. ' +
+          (people > 1 ? people + ' people from your group didn\'t show up: ' : '') +
+          '-' + penalty + ' points (total: ' + newPoints + ').' + policyLine
       );
-      const emailed = await sendGuestEmail('noshow', record);
-      res.status(200).json({ penalty: NO_SHOW_PENALTY, newPoints: newPoints, pushed: pushed, emailed: emailed });
+      const emailed = await sendGuestEmail('noshow', Object.assign({}, record, { _ns: { people: people, points: penalty, blockedUntil: blockedUntilText } }));
+      res.status(200).json({ penalty: penalty, newPoints: newPoints, pushed: pushed, emailed: emailed });
       return;
     }
 

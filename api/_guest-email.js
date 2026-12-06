@@ -104,13 +104,23 @@ const VARIANTS = {
     eyebrow: 'No-show',
     heading: 'We missed you',
     status: { label: 'No-show', filled: false },
-    intro: function (name) {
-      return 'Hi ' + name + ', you were on the guestlist for this night, but our door list shows you didn\u2019t check in. ' +
-        'An empty spot on the list is a spot someone else could have had, so 15 points were deducted from your account.';
+    intro: function (name, r) {
+      const ns = (r && r._ns) || null;
+      const people = ns ? ns.people : 1;
+      const pts = ns ? ns.points : 2;
+      return 'Hi ' + name + ', you were on the guestlist for this night, but our door list shows ' +
+        (people > 1 ? people + ' people from your group didn\u2019t check in. ' : 'you didn\u2019t check in. ') +
+        'An empty spot on the list is a spot someone else could have had, so ' + pts + ' points (2 per person) were deducted from your account.';
     },
     noteTitle: 'Next time',
-    note: 'Plans change, we get it. If you can\u2019t make it, release your spot in the app before the night. ' +
-      'Releasing on time never costs points. Repeated no-shows can block guestlist requests for that party for 2 weeks.',
+    note: function (r) {
+      const ns = r && r._ns;
+      return 'Plans change, we get it. If you can\u2019t make it, release your spot in the app before the night. ' +
+        'Releasing on time never costs points. ' +
+        (ns && ns.blockedUntil
+          ? 'Because this is a repeated no-show, you can\u2019t request the guestlist for ' + (r.event_name || 'this party') + ' until ' + ns.blockedUntil + '. You can still buy tickets.'
+          : 'Repeated no-shows can block guestlist requests for that party for 2 weeks.');
+    },
     cta: 'Open the app'
   },
   reminder: {
@@ -189,7 +199,7 @@ function renderGuestEmail(type, record, event) {
       '<div style="font-family:' + SANS + ';font-size:11px;letter-spacing:3px;text-transform:uppercase;color:' + C.gold + ';padding-bottom:14px;">' + esc(v.eyebrow) + '</div>' +
       '<h1 style="margin:0 0 18px;font-family:' + SERIF + ';font-size:30px;line-height:1.2;font-weight:normal;color:' + C.white + ';">' + esc(v.heading) + '</h1>' +
       pill +
-      '<p style="margin:22px 0 0;font-family:' + SANS + ';font-size:15px;line-height:1.7;color:' + C.text + ';">' + esc(v.intro(firstName)) + '</p>' +
+      '<p style="margin:22px 0 0;font-family:' + SANS + ';font-size:15px;line-height:1.7;color:' + C.text + ';">' + esc(v.intro(firstName, r)) + '</p>' +
     '</td></tr>' +
 
     // Details panel
@@ -214,7 +224,7 @@ function renderGuestEmail(type, record, event) {
     // Note
     '<tr><td style="padding:26px 32px 4px;">' +
       '<div style="font-family:' + SANS + ';font-size:11px;letter-spacing:2px;text-transform:uppercase;color:' + C.goldLight + ';padding-bottom:8px;">' + esc(v.noteTitle) + '</div>' +
-      '<p style="margin:0;font-family:' + SANS + ';font-size:14px;line-height:1.7;color:' + C.text + ';">' + esc(v.note) + '</p>' +
+      '<p style="margin:0;font-family:' + SANS + ';font-size:14px;line-height:1.7;color:' + C.text + ';">' + esc(typeof v.note === 'function' ? v.note(r) : v.note) + '</p>' +
     '</td></tr>' +
 
     // Button (bulletproof)
@@ -256,14 +266,14 @@ function renderGuestEmail(type, record, event) {
     '',
     v.heading.toUpperCase() + '  [' + v.status.label + ']',
     '',
-    v.intro(firstName),
+    v.intro(firstName, r),
     '',
     'Event: ' + (r.event_name || ''),
     'Date: ' + prettyDate(r.event_date) + (ev && ev.time ? ', from ' + ev.time : ''),
     'Venue: ' + venue.name + ', ' + venue.city,
     (v.hideGuestRows ? '' : 'Name on the list: ' + fullName + '\nGuests: ' + partyLabel(r.total_guests)),
     '',
-    v.noteTitle + ': ' + v.note,
+    v.noteTitle + ': ' + (typeof v.note === 'function' ? v.note(r) : v.note),
     '',
     v.cta + ': ' + APP_URL,
     (confirmed && ev ? 'Add to calendar: ' + events.icsUrl(ev) + '\nRoute: ' + events.mapsUrl(r.event_venue || ev.venue) : ''),
