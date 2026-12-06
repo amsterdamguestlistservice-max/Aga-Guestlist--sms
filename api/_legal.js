@@ -107,7 +107,7 @@ function terms(email) {
 
     '<h2>1. Who can use AGS</h2><ul><li>You must be at least 18 years old. Some events have a higher minimum age or a different age for men and women; this is shown with the event.</li><li>The details you give must be correct and your own. Only add friends to a request who agree to it and meet the age limit.</li><li>Keep your login to yourself. You are responsible for what happens with your account.</li></ul>' +
 
-    '<h2>2. Guestlist</h2><ul><li>A request is not a guarantee. AGS and the venue decide whether a request is approved.</li><li>An approved guestlist spot still depends on the venue’s door policy, dress code, capacity and arrival time. The venue’s decision at the door is final.</li><li>Can’t make it? Release your spot in the app or through the link in your email, so someone else can go.</li><li>Two no-shows for the same event series means you can’t request that guestlist for 14 days. You can still buy tickets.</li></ul>' +
+    '<h2>2. Guestlist</h2><ul><li>A request is not a guarantee. AGS and the venue decide whether a request is approved.</li><li>An approved guestlist spot still depends on the venue’s door policy, dress code, capacity and arrival time. The venue’s decision at the door is final.</li><li>Can’t make it? Release your spot in the app or through the link in your email, so someone else can go.</li><li>Two no-shows for the same event series means you can’t request that guestlist for 1 month. You can still buy tickets.</li></ul>' +
 
     '<h2>3. Tickets and tables</h2><p>Tickets and tables are sold by the venue, the organiser or their ticket shop, not by AGS. Their terms, prices and refund rules apply. AGS is not a party to that purchase.</p>' +
 

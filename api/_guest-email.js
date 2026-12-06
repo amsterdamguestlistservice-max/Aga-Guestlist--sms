@@ -119,7 +119,7 @@ const VARIANTS = {
         'Releasing on time never costs points. ' +
         (ns && ns.blockedUntil
           ? 'Because this is a repeated no-show, you can\u2019t request the guestlist for ' + (r.event_name || 'this party') + ' until ' + ns.blockedUntil + '. You can still buy tickets.'
-          : 'Repeated no-shows can block guestlist requests for that party for 2 weeks.');
+          : 'Repeated no-shows can block guestlist requests for that party for 1 month.');
     },
     cta: 'Open the app'
   },

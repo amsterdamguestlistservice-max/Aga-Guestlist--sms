@@ -216,7 +216,7 @@ module.exports = async function handler(req, res) {
             blockedUntilText + '. You can still buy tickets.';
         } else if (row && row.no_shows === 1) {
           policyLine = ' Warning: one more no-show for ' + eventName +
-            ' and you can\'t request its guestlist for 2 weeks.';
+            ' and you can\'t request its guestlist for 1 month.';
         }
       } catch (e) { /* the warning is optional, never block the penalty */ }
 
