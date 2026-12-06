@@ -3760,12 +3760,65 @@ function maybeShowWeekIntro(){
     '<div class="week-intro__big">THIS WEEK</div>' +
     '<div class="week-intro__lead">' + list.length + ' part' + (list.length === 1 ? 'y' : 'ies') + ' on the list</div>' +
     '<div class="week-intro__rows">' + rows + '</div>' +
-    '<button type="button" class="week-intro__cta">See all parties \u2192</button>';
+    '<button type="button" class="week-intro__cta">See all parties \u2192</button>' +
+    '<div class="week-intro__reel"><div class="week-intro__bars">' + list.slice(0, 7).map(function(){ return '<i><u></u></i>'; }).join('') + '</div>' +
+    '<div class="week-intro__stage"></div>' +
+    '<div class="week-intro__cap"><span class="week-intro__capday"></span><b class="week-intro__capname"></b><em class="week-intro__capvenue"></em></div>' +
+    '<button type="button" class="week-intro__skip">Skip \u203A</button></div>';
   document.body.appendChild(el);
   document.body.style.overflow = 'hidden';
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('is-open'); }); });
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('is-shown'); }); });
+
+  // Reel first: every party of the week plays muted for a moment, then the list.
+  const reelList = list.slice(0, 7);
+  const stage = el.querySelector('.week-intro__stage');
+  const bars = el.querySelectorAll('.week-intro__bars i');
+  const SEG = 2000;
+  let ri = -1, rtimer = null, reelDone = false;
+  const medias = reelList.map(function(ev, i){
+    let m;
+    if(ev.clip && ev.clip.mp4){
+      m = document.createElement('video');
+      m.muted = true; m.setAttribute('muted', ''); m.playsInline = true; m.setAttribute('playsinline', ''); m.loop = true;
+      m.preload = i === 0 ? 'auto' : 'none';
+      if(ev.clip.poster) m.poster = ev.clip.poster;
+      m.src = ev.clip.mp4;
+    } else {
+      m = document.createElement('div'); m.style.backgroundImage = "url('" + (ev.image || '') + "')";
+    }
+    m.className = 'week-intro__media';
+    stage.appendChild(m);
+    return m;
+  });
+  const endReel = function(){
+    if(reelDone) return; reelDone = true;
+    clearTimeout(rtimer);
+    medias.forEach(function(m){ try{ if(m.pause) m.pause(); }catch(e){} });
+    el.classList.add('is-list');
+    setTimeout(function(){ el.classList.add('is-open'); }, 60);
+    setTimeout(function(){ medias.forEach(function(m){ m.remove(); }); }, 700);
+  };
+  const showSeg = function(){
+    ri++;
+    if(ri >= reelList.length){ endReel(); return; }
+    const ev = reelList[ri], m = medias[ri];
+    medias.forEach(function(x, k){ x.classList.toggle('is-on', k === ri); if(k !== ri && x.pause){ try{ x.pause(); }catch(e){} } });
+    if(m.play){ try{ m.currentTime = 0; const pr = m.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){} }
+    const nx = medias[ri + 1]; if(nx && nx.load && nx.preload === 'none'){ nx.preload = 'auto'; try{ nx.load(); }catch(e){} }
+    bars.forEach(function(b, k){ const u = b.firstChild; u.style.transition = 'none'; u.style.width = k < ri ? '100%' : '0%'; });
+    void el.offsetWidth;
+    const u = bars[ri].firstChild; u.style.transition = 'width ' + SEG + 'ms linear'; u.style.width = '100%';
+    el.querySelector('.week-intro__capday').textContent = dayLabel(ev.date);
+    el.querySelector('.week-intro__capname').textContent = ev.name;
+    el.querySelector('.week-intro__capvenue').textContent = eventVenueName(ev);
+    rtimer = setTimeout(showSeg, SEG);
+  };
+  setTimeout(showSeg, 450);
+  el.querySelector('.week-intro__skip').addEventListener('click', endReel);
+  el.querySelector('.week-intro__reel').addEventListener('click', function(e){ if(e.target.closest('.week-intro__skip')) return; clearTimeout(rtimer); showSeg(); });
   const close = function(after){
-    el.classList.remove('is-open');
+    clearTimeout(rtimer);
+    el.classList.remove('is-open', 'is-shown');
     document.body.style.overflow = '';
     setTimeout(function(){ el.remove(); if(after) after(); }, 320);
   };
