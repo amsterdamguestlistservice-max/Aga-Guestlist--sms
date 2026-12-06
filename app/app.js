@@ -445,6 +445,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Jimmy Woo · Amsterdam",
     image: "events/behind-closed-doors-2026-12-12.jpg",
+    clip: { mp4: "events/behind-closed-doors-2026-12-12.mp4", poster: "events/behind-closed-doors-2026-12-12-poster.jpg" },
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
