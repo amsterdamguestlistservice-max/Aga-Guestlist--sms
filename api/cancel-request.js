@@ -60,8 +60,9 @@ module.exports = async function handler(req, res) {
   const id = String((req.query && req.query.id) || '');
   const t = String((req.query && req.query.t) || '');
   const appBtn = '<a class="btn" href="' + events.APP_URL + '">Open the app</a>';
+  const isConfirm = String((req.query && req.query.a) || '') === 'confirm';
 
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !token.verify(id, t)) {
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !(isConfirm ? token.verifyConfirm(id, t) : token.verify(id, t))) {
     send(res, 400, 'Link not valid', '<div class="eyebrow">Guestlist</div><h1>This link isn’t valid</h1>' +
       '<p>Open the app to manage your guestlist requests.</p>' + appBtn);
     return;
@@ -77,6 +78,30 @@ module.exports = async function handler(req, res) {
 
   const status = String(r.status || 'Pending').toLowerCase();
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+
+  if (isConfirm) {
+    if (status !== 'approved' || String(r.event_date) < today) {
+      send(res, 200, 'Can’t confirm', '<div class="eyebrow">Guestlist</div><h1>This spot can’t be confirmed anymore</h1>' + eventBox(r) + appBtn);
+      return;
+    }
+    if (req.method === 'POST') {
+      const { error: cErr } = await supabase.from('guestlist_requests')
+        .update({ confirmed_at: new Date().toISOString() }).eq('id', id).is('confirmed_at', null);
+      if (cErr) {
+        send(res, 500, 'Something went wrong', '<div class="eyebrow">Guestlist</div><h1>Something went wrong</h1><p>Please try again, or confirm in the app.</p>' + appBtn);
+        return;
+      }
+      send(res, 200, 'See you there', '<div class="eyebrow">Confirmed</div><h1>See you there 🖤</h1>' + eventBox(r) +
+        '<p>Your spot is confirmed. Bring a valid ID for everyone in your group and give your name at the door.</p>' + appBtn);
+      return;
+    }
+    const cAction = '/api/cancel-request?a=confirm&id=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(t);
+    send(res, 200, 'Are you coming?', '<div class="eyebrow">Are you coming?</div><h1>Confirm your guestlist spot</h1>' + eventBox(r) +
+      '<p>One tap and we know to expect you. Can’t make it? Release your spot so someone else can go. No-shows lose 2 points per person.</p>' +
+      '<form method="post" action="' + esc(cAction) + '"><button type="submit">Yes, I’m coming</button></form>' +
+      '<a class="btn" href="' + esc(token.cancelUrl(id)) + '">I can’t make it</a>');
+    return;
+  }
 
   if (status === 'cancelled') {
     send(res, 200, 'Already cancelled', '<div class="eyebrow">Guestlist</div><h1>Your spot is already released</h1>' +

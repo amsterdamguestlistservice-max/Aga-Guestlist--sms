@@ -26,4 +26,21 @@ function cancelUrl(requestId) {
   return t ? SITE + '/api/cancel-request?id=' + encodeURIComponent(requestId) + '&t=' + t : '';
 }
 
-module.exports = { sign, verify, cancelUrl };
+// "I'm coming" confirmation link (separate signature, so a cancel link can't confirm and vice versa).
+function signConfirm(requestId) {
+  if (!key() || !requestId) return '';
+  return crypto.createHmac('sha256', key()).update('confirm:' + requestId).digest('hex').slice(0, 32);
+}
+
+function verifyConfirm(requestId, token) {
+  const expected = signConfirm(requestId);
+  if (!expected || !token || String(token).length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(token)));
+}
+
+function confirmUrl(requestId) {
+  const t = signConfirm(requestId);
+  return t ? SITE + '/api/cancel-request?a=confirm&id=' + encodeURIComponent(requestId) + '&t=' + t : '';
+}
+
+module.exports = { sign, verify, cancelUrl, signConfirm, verifyConfirm, confirmUrl };

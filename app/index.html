@@ -260,6 +260,12 @@ body.is-gated #tab-account{ display:block !important; }
 .next-night__actions .btn{ flex:1; padding:11px 6px; font-size:11px; }
 .next-night__release{ display:block; margin:12px auto 0; background:none; border:none; color:var(--muted); font-size:12px; text-decoration:underline; cursor:pointer; padding:4px; }
 .next-night__release.is-armed{ color:#e57373; }
+.next-night__confirm{ width:100%; margin:14px 0 0; }
+.next-night__confirm.is-pulse{ animation:confirmPulse 1.2s ease-in-out 3; }
+@keyframes confirmPulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(201,162,74,.55); } 50%{ box-shadow:0 0 0 10px rgba(201,162,74,0); } }
+.next-night__confirmnote{ margin:8px 0 0; font-size:12px; line-height:1.5; color:var(--muted); text-align:center; }
+.next-night__confirmed{ margin:14px 0 0; padding:12px; text-align:center; font-size:13px; font-weight:700; letter-spacing:.04em; color:#8fd19e; border:1px solid rgba(143,209,158,.4); background:rgba(143,209,158,.08); }
+.night-hero__confirm{ margin:0 0 10px; }
 .next-night__more{ font-size:12px; color:var(--muted); margin-top:10px; text-align:center; }
 
 /* ===== One-tap request sheet ===== */
@@ -2446,7 +2452,7 @@ body.is-night .app-tabbar{ box-shadow:0 0 0 1px rgba(233,209,139,.35), 0 10px 40
       if(!t) return;
       var res = await fetch(API_BASE + '/api/admin-stats', { headers: { 'Authorization': 'Bearer ' + t }, cache: 'no-store' });
       if(!res.ok) return;
-      if(!loading) loading = new Promise(function(ok, fail){ var s = document.createElement('script'); s.src = 'admin.js?v=8'; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
+      if(!loading) loading = new Promise(function(ok, fail){ var s = document.createElement('script'); s.src = 'admin.js?v=9'; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
       await loading;
       if(window.agsAdminCheck !== stub) window.agsAdminCheck();
     }catch(e){}

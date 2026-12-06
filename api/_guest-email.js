@@ -95,7 +95,7 @@ const VARIANTS = {
     },
     noteTitle: 'At the door',
     note: 'Arrive on time, bring a valid photo ID for everyone in your group and give the name above at the door. ' +
-      'No-shows lose points, so if your plans change, please release your spot below.',
+      'No-shows lose 2 points per person, so if your plans change, please release your spot below.',
     cta: 'Open the app'
   },
   noshow: {
@@ -130,11 +130,11 @@ const VARIANTS = {
     heading: 'See you tonight',
     status: { label: 'Tonight', filled: true },
     intro: function (name) {
-      return 'Hi ' + name + ', a quick reminder that you’re on the guestlist tonight. Everything is ready for your arrival.';
+      return 'Hi ' + name + ', a quick reminder that you’re on the guestlist tonight. Please confirm with one tap that you’re coming, so we know to expect you.';
     },
     noteTitle: 'Before you go',
     note: 'Arrive on time, bring a valid photo ID for everyone in your group and give the name above at the door. ' +
-      'Plans changed? Release your spot below so someone else can go.',
+      'Plans changed? Release your spot below so someone else can go. No-shows lose 2 points per person.',
     cta: 'Open the app'
   }
 };
@@ -160,6 +160,7 @@ function renderGuestEmail(type, record, event) {
   const confirmed = type === 'approved' || type === 'reminder';
   const flyer = events.flyerUrl(ev);
   const cancelHref = confirmed ? cancelToken.cancelUrl(r.id) : '';
+  const confirmHref = type === 'reminder' ? cancelToken.confirmUrl(r.id) : '';
   const firstName = (r.first_name && String(r.first_name).trim()) || 'there';
   const fullName = [r.first_name, r.last_name].filter(Boolean).join(' ').trim() || firstName;
   const venue = venueParts(r.event_venue || (event && event.venue));
@@ -230,8 +231,9 @@ function renderGuestEmail(type, record, event) {
     // Button (bulletproof)
     '<tr><td align="center" style="padding:30px 32px 38px;">' +
       '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="' + C.gold + '" style="background:' + C.gold + ';">' +
-        '<a href="' + APP_URL + '" target="_blank" style="display:inline-block;padding:15px 38px;font-family:' + SANS + ';font-size:12px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:#000000;text-decoration:none;">' + esc(v.cta) + '</a>' +
+        '<a href="' + esc(confirmHref || APP_URL) + '" target="_blank" style="display:inline-block;padding:15px 38px;font-family:' + SANS + ';font-size:12px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:#000000;text-decoration:none;">' + esc(confirmHref ? 'Yes, I\u2019m coming' : v.cta) + '</a>' +
       '</td></tr></table>' +
+      (confirmHref ? '<div style="font-family:' + SANS + ';font-size:13px;color:' + C.muted + ';padding-top:18px;"><a href="' + APP_URL + '" target="_blank" style="color:' + C.goldLight + ';text-decoration:underline;">Open the app</a></div>' : '') +
       (cancelHref ? '<div style="font-family:' + SANS + ';font-size:13px;color:' + C.muted + ';padding-top:18px;">Can\u2019t make it? <a href="' + esc(cancelHref) + '" target="_blank" style="color:' + C.goldLight + ';text-decoration:underline;">Release your spot</a></div>' : '') +
     '</td></tr>' +
   '</table>' +
@@ -277,6 +279,7 @@ function renderGuestEmail(type, record, event) {
     '',
     v.cta + ': ' + APP_URL,
     (confirmed && ev ? 'Add to calendar: ' + events.icsUrl(ev) + '\nRoute: ' + events.mapsUrl(r.event_venue || ev.venue) : ''),
+    (confirmHref ? "Yes, I'm coming (one tap): " + confirmHref : ''),
     (cancelHref ? "Can't make it? Release your spot: " + cancelHref : ''),
     '',
     'Join the Inner Circle (WhatsApp): ' + INNER_CIRCLE_URL,
