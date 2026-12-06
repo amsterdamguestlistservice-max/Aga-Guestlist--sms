@@ -691,6 +691,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     description: "Huisfissa at Oliva — Main Room and Area 2. Line-up coming soon.",
+    clip: { mp4: "events/huisfissa-2026-12-11.mp4", poster: "events/huisfissa-2026-12-11-poster.jpg" },
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
