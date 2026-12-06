@@ -3773,7 +3773,7 @@ function maybeShowWeekIntro(){
   const reelList = list.slice(0, 7);
   const stage = el.querySelector('.week-intro__stage');
   const bars = el.querySelectorAll('.week-intro__bars i');
-  const SEG = 2000;
+  const SEG = 5000;
   let ri = -1, rtimer = null, reelDone = false;
   const medias = reelList.map(function(ev, i){
     let m;
@@ -3794,6 +3794,8 @@ function maybeShowWeekIntro(){
     if(reelDone) return; reelDone = true;
     clearTimeout(rtimer);
     medias.forEach(function(m){ try{ if(m.pause) m.pause(); }catch(e){} });
+    if(track){ const t = track; let v = t.volume; const fd = setInterval(function(){ v -= 0.1; if(v <= 0){ clearInterval(fd); try{ t.pause(); }catch(e){} } else t.volume = v; }, 60); }
+    soundBtn.hidden = true;
     el.classList.add('is-list');
     setTimeout(function(){ el.classList.add('is-open'); }, 60);
     setTimeout(function(){ medias.forEach(function(m){ m.remove(); }); }, 700);
@@ -3813,11 +3815,31 @@ function maybeShowWeekIntro(){
     el.querySelector('.week-intro__capvenue').textContent = eventVenueName(ev);
     rtimer = setTimeout(showSeg, SEG);
   };
+  // One track under the whole reel (events/week-track.mp3). Phones block sound that starts
+  // by itself, so it begins on the first tap (the Sound button or a tap on the reel).
+  let track = null, soundOn = false;
+  const soundBtn = document.createElement('button');
+  soundBtn.type = 'button'; soundBtn.className = 'week-intro__sound'; soundBtn.hidden = true;
+  soundBtn.textContent = '\uD83D\uDD0A Sound on';
+  el.querySelector('.week-intro__reel').appendChild(soundBtn);
+  const setSound = function(on){
+    if(!track) return;
+    soundOn = on;
+    if(on){ try{ const pr = track.play(); if(pr && pr.catch) pr.catch(function(){ soundOn = false; }); }catch(e){} }
+    else { try{ track.pause(); }catch(e){} }
+    soundBtn.textContent = on ? '\uD83D\uDD07 Mute' : '\uD83D\uDD0A Sound on';
+  };
+  fetch('events/week-track.mp3', { method: 'HEAD' }).then(function(r){
+    if(!r.ok || reelDone) return;
+    track = new Audio('events/week-track.mp3'); track.loop = true; track.volume = 0.9; track.preload = 'auto';
+    soundBtn.hidden = false;
+  }).catch(function(){});
+  soundBtn.addEventListener('click', function(e){ e.stopPropagation(); setSound(!soundOn); });
   setTimeout(showSeg, 450);
   el.querySelector('.week-intro__skip').addEventListener('click', endReel);
-  el.querySelector('.week-intro__reel').addEventListener('click', function(e){ if(e.target.closest('.week-intro__skip')) return; clearTimeout(rtimer); showSeg(); });
+  el.querySelector('.week-intro__reel').addEventListener('click', function(e){ if(e.target.closest('.week-intro__skip, .week-intro__sound')) return; if(track && !soundOn && !el._soundAsked){ el._soundAsked = true; setSound(true); } clearTimeout(rtimer); showSeg(); });
   const close = function(after){
-    clearTimeout(rtimer);
+    clearTimeout(rtimer); try{ if(track) track.pause(); }catch(e){}
     el.classList.remove('is-open', 'is-shown');
     document.body.style.overflow = '';
     setTimeout(function(){ el.remove(); if(after) after(); }, 320);
