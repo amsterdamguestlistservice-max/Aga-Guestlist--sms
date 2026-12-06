@@ -3668,6 +3668,7 @@ function lockAppBehindGate(){
 function unlockAppFromGate(){
   document.body.classList.remove('is-gated');
   setTimeout(maybeShowFreeIntro, 300);
+  setTimeout(maybeShowWeekIntro, 1500);
   setTimeout(maybeShowHeroIntro, 400);
 }
 
@@ -3703,6 +3704,73 @@ function maybeShowFreeIntro(){
     el.classList.remove('is-open');
     document.body.style.overflow = '';
     setTimeout(function(){ el.remove(); maybeShowHeroIntro(); }, 350);
+  });
+}
+
+/* ---- Week overview: full-screen, once per person per week ----
+   Shown on the first open of a new week (Mon-Sun, Amsterdam), after the free
+   card / featured video are done. Lists the parties of the next 7 days with
+   an animated reveal. Tap a party to open it. ?week=1 forces it (preview). */
+function weekKey(){
+  const t = todayAmsterdam(), d = new Date(t + 'T12:00:00Z');
+  const dow = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dow);
+  return 'ags_week_seen_' + d.toISOString().slice(0, 10);
+}
+function maybeShowWeekIntro(){
+  const force = /[?&]week=1/.test(location.search);
+  if(document.getElementById('weekIntro') || document.body.classList.contains('is-gated')) return;
+  const key = weekKey();
+  try{ if(!force && localStorage.getItem(key)) return; } catch(e){}
+  const tour = document.getElementById('welcomeOverlay');
+  if((tour && tour.classList.contains('is-open')) || document.getElementById('onboarding') || document.getElementById('approvedMoment') ||
+     document.getElementById('freeIntro') || document.getElementById('heroIntro')){ setTimeout(maybeShowWeekIntro, 900); return; }
+  const today = todayAmsterdam();
+  const end = new Date(today + 'T12:00:00Z'); end.setUTCDate(end.getUTCDate() + 6);
+  const endStr = end.toISOString().slice(0, 10);
+  const list = getSortedEvents().filter(function(ev){ return ev.date >= today && ev.date <= endStr; });
+  if(!list.length) return;
+  try{ localStorage.setItem(key, '1'); } catch(e){}
+  const dayLabel = function(ds){
+    const d = new Date(ds + 'T12:00:00Z');
+    return ds === today ? 'Tonight' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  };
+  const tag = function(ev){
+    if(ev.guestlistStatus === 'none') return 'Tickets';
+    return 'Guestlist';
+  };
+  const rows = list.slice(0, 7).map(function(ev, i){
+    return '<button type="button" class="week-intro__row" data-i="' + i + '" style="--d:' + (0.5 + i * 0.16).toFixed(2) + 's">' +
+      '<span class="week-intro__day">' + escHtml(dayLabel(ev.date)) + '</span>' +
+      '<span class="week-intro__info"><b>' + escHtml(ev.name) + '</b><em>' + escHtml(eventVenueName(ev)) + '</em></span>' +
+      '<span class="week-intro__tag' + (ev.guestlistStatus === 'none' ? ' is-tix' : '') + '">' + escHtml(tag(ev)) + '</span></button>';
+  }).join('');
+  const el = document.createElement('div');
+  el.id = 'weekIntro'; el.className = 'week-intro';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'This week');
+  el.innerHTML =
+    '<div class="week-intro__frame"></div>' +
+    '<button type="button" class="week-intro__close" aria-label="Close">\u2715</button>' +
+    '<div class="week-intro__eyebrow">Amsterdam Guestlist Service</div>' +
+    '<div class="week-intro__big">THIS WEEK</div>' +
+    '<div class="week-intro__lead">' + list.length + ' part' + (list.length === 1 ? 'y' : 'ies') + ' on the list</div>' +
+    '<div class="week-intro__rows">' + rows + '</div>' +
+    '<button type="button" class="week-intro__cta">See all parties \u2192</button>';
+  document.body.appendChild(el);
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('is-open'); }); });
+  const close = function(after){
+    el.classList.remove('is-open');
+    document.body.style.overflow = '';
+    setTimeout(function(){ el.remove(); if(after) after(); }, 320);
+  };
+  el.querySelector('.week-intro__close').addEventListener('click', function(){ close(); });
+  el.querySelector('.week-intro__cta').addEventListener('click', function(){ close(); });
+  el.querySelectorAll('.week-intro__row').forEach(function(b){
+    b.addEventListener('click', function(){
+      const ev = list[Number(b.getAttribute('data-i'))];
+      close(function(){ try{ if(typeof AppSound !== 'undefined') AppSound.play('open'); }catch(e){} openEventSheet(ev); });
+    });
   });
 }
 
