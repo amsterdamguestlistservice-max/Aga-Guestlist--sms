@@ -3743,7 +3743,9 @@ function maybeShowWeekIntro(){
     return 'Guestlist';
   };
   const rows = list.slice(0, 7).map(function(ev, i){
+    const th = (ev.clip && ev.clip.poster) || ev.image || '';
     return '<button type="button" class="week-intro__row" data-i="' + i + '" style="--d:' + (0.5 + i * 0.16).toFixed(2) + 's">' +
+      (th ? '<span class="week-intro__thumb" style="background-image:url(\'' + escHtml(th) + '\')">' + (ev.clip && ev.clip.mp4 ? '<i>\u25B6</i>' : '') + '</span>' : '') +
       '<span class="week-intro__day">' + escHtml(dayLabel(ev.date)) + '</span>' +
       '<span class="week-intro__info"><b>' + escHtml(ev.name) + '</b><em>' + escHtml(eventVenueName(ev)) + '</em></span>' +
       '<span class="week-intro__tag' + (ev.guestlistStatus === 'none' ? ' is-tix' : '') + '">' + escHtml(tag(ev)) + '</span></button>';
