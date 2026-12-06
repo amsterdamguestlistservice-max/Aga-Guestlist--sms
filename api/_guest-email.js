@@ -294,7 +294,7 @@ async function sendGuestEmail(type, record) {
     if (!from || !process.env.RESEND_API_KEY || !record || !record.email || !VARIANTS[type]) return false;
     const ev = await events.findEvent(record.event_name, record.event_date).catch(function () { return null; });
     const mail = renderGuestEmail(type, record, ev);
-    const res = await fetch('https://api.resend.com/emails', {
+    const send = function () { return fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign(
@@ -303,7 +303,14 @@ async function sendGuestEmail(type, record) {
         // reply to is trusted more by spam filters than a dead "noreply".
         process.env.GUEST_REPLY_TO ? { reply_to: process.env.GUEST_REPLY_TO } : {}
       ))
-    });
+    }); };
+    // Resend allows only a few requests per second: when many guests are
+    // processed at once, wait and try again instead of dropping the email.
+    let res = await send();
+    for (let i = 0; i < 4 && res.status === 429; i++) {
+      await new Promise(function (r) { setTimeout(r, 700 * (i + 1) + Math.floor(Math.random() * 400)); });
+      res = await send();
+    }
     return res.ok;
   } catch (e) {
     return false;
