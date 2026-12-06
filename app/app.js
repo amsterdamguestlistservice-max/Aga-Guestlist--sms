@@ -445,6 +445,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Jimmy Woo · Amsterdam",
     image: "events/behind-closed-doors-2026-12-12.jpg",
+    clip: { mp4: "events/behind-closed-doors-2026-12-12.mp4", poster: "events/behind-closed-doors-2026-12-12-poster.jpg", vol: 0.89 },
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
@@ -691,6 +692,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     description: "Huisfissa at Oliva — Main Room and Area 2. Line-up coming soon.",
+    clip: { mp4: "events/huisfissa-2026-12-11.mp4", poster: "events/huisfissa-2026-12-11-poster.jpg", vol: 0.77 },
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -706,6 +708,7 @@ const EVENTS = [
     endTime: "05:00",
     venue: "Chin Chin Club · Amsterdam",
     image: "events/desire-2026-12-12.jpg",
+    clip: { mp4: "events/desire-2026-12-12.mp4", poster: "events/desire-2026-12-12-poster.jpg", vol: 1 },
     description: "Desire x Daniq Bday Bash at Chin Chin Club, Rozengracht 133. 23:00 till 05:00. Guestlist only. Music by Daniq, DJ Dylvn, Zerodix, Dim (Live), Lisadebrown, Luca Nahorst, Charlizeh, Belu, Salie and Devøra. Hosted by MC Shel.",
     guestlistStatus: "limited",
     ticketUrl: "#",
@@ -737,7 +740,7 @@ const EVENTS = [
     endTime: "05:00",
     venue: "Chicago Social Club · Amsterdam",
     image: "events/kwijt-presents-brii-2026-12-12.jpg",
-    clip: { mp4: "events/kwijt-presents-brii-2026-12-12.mp4", poster: "events/kwijt-presents-brii-2026-12-12-poster.jpg" },
+    clip: { mp4: "events/kwijt-presents-brii-2026-12-12.mp4", poster: "events/kwijt-presents-brii-2026-12-12-poster.jpg", vol: 0.83 },
     description: "KWIJT presents BRII at Chicago Social Club. 23:00 till 05:00. Baile Funk, Jersey Club, Bubbling, Amapiano & more. Discounted tickets.",
     guestlistStatus: "none", // tickets only, no guestlist
     ticketUrl: "https://shop.celebratix.io/?t=38hev4",
@@ -810,7 +813,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     image: "events/shift-amsterdam-2026-12-10.jpg",
-    clip: { mp4: "events/shift-amsterdam-2026-12-10.mp4", poster: "events/shift-amsterdam-2026-12-10-poster.jpg" },
+    clip: { mp4: "events/shift-amsterdam-2026-12-10.mp4", poster: "events/shift-amsterdam-2026-12-10-poster.jpg", vol: 0.54 },
     description: "Shift at Oliva Amsterdam. Thursday 10 December. Line-up coming soon.",
     guestlistStatus: "limited",
     ticketUrl: "#",
@@ -3668,6 +3671,7 @@ function lockAppBehindGate(){
 function unlockAppFromGate(){
   document.body.classList.remove('is-gated');
   setTimeout(maybeShowFreeIntro, 300);
+  setTimeout(maybeShowWeekIntro, 1500);
   setTimeout(maybeShowHeroIntro, 400);
 }
 
@@ -3703,6 +3707,148 @@ function maybeShowFreeIntro(){
     el.classList.remove('is-open');
     document.body.style.overflow = '';
     setTimeout(function(){ el.remove(); maybeShowHeroIntro(); }, 350);
+  });
+}
+
+/* ---- Week overview: full-screen, once per person per week ----
+   Shown on the first open of a new week (Mon-Sun, Amsterdam), after the free
+   card / featured video are done. Lists the parties of the next 7 days with
+   an animated reveal. Tap a party to open it. ?week=1 forces it (preview). */
+function weekKey(){
+  const t = todayAmsterdam(), d = new Date(t + 'T12:00:00Z');
+  const dow = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dow);
+  return 'ags_week_seen_' + d.toISOString().slice(0, 10);
+}
+function maybeShowWeekIntro(){
+  const force = /[?&]week=1/.test(location.search);
+  if(document.getElementById('weekIntro') || document.body.classList.contains('is-gated')) return;
+  const key = weekKey();
+  try{ if(!force && localStorage.getItem(key)) return; } catch(e){}
+  const tour = document.getElementById('welcomeOverlay');
+  if((tour && tour.classList.contains('is-open')) || document.getElementById('onboarding') || document.getElementById('approvedMoment') ||
+     document.getElementById('freeIntro') || document.getElementById('heroIntro')){ setTimeout(maybeShowWeekIntro, 900); return; }
+  const today = todayAmsterdam();
+  const end = new Date(today + 'T12:00:00Z'); end.setUTCDate(end.getUTCDate() + 6);
+  const endStr = end.toISOString().slice(0, 10);
+  const list = getSortedEvents().filter(function(ev){ return ev.date >= today && ev.date <= endStr; });
+  if(!list.length) return;
+  try{ localStorage.setItem(key, '1'); } catch(e){}
+  const dayLabel = function(ds){
+    const d = new Date(ds + 'T12:00:00Z');
+    return ds === today ? 'Tonight' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  };
+  const tag = function(ev){
+    if(ev.guestlistStatus === 'none') return 'Tickets';
+    return 'Guestlist';
+  };
+  const rows = list.slice(0, 7).map(function(ev, i){
+    const th = (ev.clip && ev.clip.poster) || ev.image || '';
+    return '<button type="button" class="week-intro__row" data-i="' + i + '" style="--d:' + (0.5 + i * 0.16).toFixed(2) + 's">' +
+      (th ? '<span class="week-intro__thumb" style="background-image:url(\'' + escHtml(th) + '\')">' + (ev.clip && ev.clip.mp4 ? '<i>\u25B6</i>' : '') + '</span>' : '') +
+      '<span class="week-intro__day">' + escHtml(dayLabel(ev.date)) + '</span>' +
+      '<span class="week-intro__info"><b>' + escHtml(ev.name) + '</b><em>' + escHtml(eventVenueName(ev)) + '</em></span>' +
+      '<span class="week-intro__tag' + (ev.guestlistStatus === 'none' ? ' is-tix' : '') + '">' + escHtml(tag(ev)) + '</span></button>';
+  }).join('');
+  const el = document.createElement('div');
+  el.id = 'weekIntro'; el.className = 'week-intro';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'This week');
+  el.innerHTML =
+    '<div class="week-intro__frame"></div>' +
+    '<button type="button" class="week-intro__close" aria-label="Close">\u2715</button>' +
+    '<div class="week-intro__eyebrow">Amsterdam Guestlist Service</div>' +
+    '<div class="week-intro__big">THIS WEEK</div>' +
+    '<div class="week-intro__lead">' + list.length + ' part' + (list.length === 1 ? 'y' : 'ies') + ' on the list</div>' +
+    '<div class="week-intro__rows">' + rows + '</div>' +
+    '<button type="button" class="week-intro__cta">See all parties \u2192</button>' +
+    '<div class="week-intro__reel"><div class="week-intro__bars">' + list.slice(0, 7).map(function(){ return '<i><u></u></i>'; }).join('') + '</div>' +
+    '<div class="week-intro__stage"></div>' +
+    '<div class="week-intro__cap"><span class="week-intro__capday"></span><b class="week-intro__capname"></b><em class="week-intro__capvenue"></em></div>' +
+    '<button type="button" class="week-intro__skip">Skip \u203A</button></div>';
+  document.body.appendChild(el);
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('is-shown'); }); });
+
+  // Reel first: every party of the week plays muted for a moment, then the list.
+  const reelList = list.slice(0, 7);
+  const stage = el.querySelector('.week-intro__stage');
+  const bars = el.querySelectorAll('.week-intro__bars i');
+  const SEG = 5000;
+  let ri = -1, rtimer = null, reelDone = false;
+  const medias = reelList.map(function(ev, i){
+    let m;
+    if(ev.clip && ev.clip.mp4){
+      m = document.createElement('video');
+      m.muted = true; m.setAttribute('muted', ''); m.playsInline = true; m.setAttribute('playsinline', ''); m.loop = true;
+      m.preload = i === 0 ? 'auto' : 'none';
+      if(ev.clip.poster) m.poster = ev.clip.poster;
+      m.src = ev.clip.mp4;
+    } else {
+      m = document.createElement('div'); m.style.backgroundImage = "url('" + (ev.image || '') + "')";
+    }
+    m.className = 'week-intro__media';
+    stage.appendChild(m);
+    return m;
+  });
+  const endReel = function(){
+    if(reelDone) return; reelDone = true;
+    clearTimeout(rtimer);
+    medias.forEach(function(m){ try{ if(m.pause) m.pause(); }catch(e){} });
+    soundBtn.hidden = true;
+    el.classList.add('is-list');
+    setTimeout(function(){ el.classList.add('is-open'); }, 60);
+    setTimeout(function(){ medias.forEach(function(m){ m.remove(); }); }, 700);
+  };
+  const showSeg = function(){
+    ri++;
+    if(ri >= reelList.length){ endReel(); return; }
+    const ev = reelList[ri], m = medias[ri];
+    medias.forEach(function(x, k){ x.classList.toggle('is-on', k === ri); if(k !== ri && x.pause){ try{ x.pause(); }catch(e){} } });
+    applySound();
+    if(m.play){ try{ m.currentTime = 0; const pr = m.play(); if(pr && pr.catch) pr.catch(function(){}); }catch(e){} }
+    const nx = medias[ri + 1]; if(nx && nx.load && nx.preload === 'none'){ nx.preload = 'auto'; try{ nx.load(); }catch(e){} }
+    bars.forEach(function(b, k){ const u = b.firstChild; u.style.transition = 'none'; u.style.width = k < ri ? '100%' : '0%'; });
+    void el.offsetWidth;
+    const u = bars[ri].firstChild; u.style.transition = 'width ' + SEG + 'ms linear'; u.style.width = '100%';
+    el.querySelector('.week-intro__capday').textContent = dayLabel(ev.date);
+    el.querySelector('.week-intro__capname').textContent = ev.name;
+    el.querySelector('.week-intro__capvenue').textContent = eventVenueName(ev);
+    rtimer = setTimeout(showSeg, SEG);
+  };
+  // Each video plays with its own sound. Phones block sound that starts by itself,
+  // so it begins on the first tap (the Sound button or a tap on the reel).
+  let soundOn = false;
+  const soundBtn = document.createElement('button');
+  soundBtn.type = 'button'; soundBtn.className = 'week-intro__sound';
+  soundBtn.textContent = '\uD83D\uDD0A Sound on';
+  el.querySelector('.week-intro__reel').appendChild(soundBtn);
+  const applySound = function(){
+    medias.forEach(function(m, k){
+      if(!m.play) return;
+      const ev = reelList[k];
+      m.volume = Math.max(0, Math.min(1, (ev.clip && ev.clip.vol) || 1));
+      m.muted = !(soundOn && k === ri);
+    });
+    soundBtn.textContent = soundOn ? '\uD83D\uDD07 Mute' : '\uD83D\uDD0A Sound on';
+  };
+  const setSound = function(on){ soundOn = on; applySound(); };
+  soundBtn.addEventListener('click', function(e){ e.stopPropagation(); setSound(!soundOn); });
+  setTimeout(showSeg, 450);
+  el.querySelector('.week-intro__skip').addEventListener('click', endReel);
+  el.querySelector('.week-intro__reel').addEventListener('click', function(e){ if(e.target.closest('.week-intro__skip, .week-intro__sound')) return; if(!soundOn && !el._soundAsked){ el._soundAsked = true; setSound(true); } else { clearTimeout(rtimer); showSeg(); } });
+  const close = function(after){
+    clearTimeout(rtimer);
+    el.classList.remove('is-open', 'is-shown');
+    document.body.style.overflow = '';
+    setTimeout(function(){ el.remove(); if(after) after(); }, 320);
+  };
+  el.querySelector('.week-intro__close').addEventListener('click', function(){ close(); });
+  el.querySelector('.week-intro__cta').addEventListener('click', function(){ close(); });
+  el.querySelectorAll('.week-intro__row').forEach(function(b){
+    b.addEventListener('click', function(){
+      const ev = list[Number(b.getAttribute('data-i'))];
+      close(function(){ try{ if(typeof AppSound !== 'undefined') AppSound.play('open'); }catch(e){} openEventSheet(ev); });
+    });
   });
 }
 
