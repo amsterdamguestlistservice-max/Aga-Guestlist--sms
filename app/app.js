@@ -692,13 +692,14 @@ const EVENTS = [
     name: "Huisfissa",
     date: "2026-12-11",
     time: "23:00",
+    endTime: "05:00",
     venue: "Oliva · Amsterdam",
-    description: "Huisfissa at Oliva — Main Room and Area 2. Line-up coming soon.",
+    image: "events/huisfissa-2026-12-11.jpg",
+    description: "Huisfissa at Oliva Amsterdam. 23:00 till 05:00. Main Room (Hits, Urban, House): Diana, Djay, Thys and Pequeno, hosted by Officieelrg. Area 2 (Afrobeats, Dancehall, Eclectic): Byond Normal, Lanii and NRMVL.",
     clip: { mp4: "events/huisfissa-2026-12-11.mp4", poster: "events/huisfissa-2026-12-11-poster.jpg", vol: 0.77 },
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
-    flyerPending: true, // recurring night (2nd Friday) — add the flyer when it's in
     featured: false,
     countdownEnabled: false
   },
