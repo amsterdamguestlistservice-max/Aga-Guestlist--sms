@@ -996,6 +996,8 @@
     return url ? '<a class="adm-av ' + (cls || '') + '" href="' + esc(url) + '" target="_blank" rel="noopener" style="background-image:url(\'' + esc(url).replace(/'/g, '%27') + '\')" aria-label="Open photo"></a>'
                : '<span class="adm-av ' + (cls || '') + '">' + esc(ini) + '</span>';
   };
+  const PQL = { dance: 'Dancing all night', both: 'A bit of both', chill: 'Drinks & chill', solo: 'Just me', duo: 'With a friend', group: 'With a group (3+)', weekly: 'Every week', '2x': '2–3x a month', monthly: 'About once a month', special: 'Special occasions', guestlist: 'Guestlist', discount: 'Discount tickets', table: 'Tables & VIP' };
+  const profSummary = function(m){ return [(m.genres || []).join(', '), PQL[m.nightType], PQL[m.goesWith], PQL[m.often], (m.days || []).join('/'), PQL[m.budget]].filter(Boolean).join(' · '); };
   const tierOf = function(p){ return p >= 300 ? 'VIP' : p >= 150 ? 'Gold' : p >= 50 ? 'Silver' : ''; };
   async function openAccounts(){
     accLayer.classList.add('is-open'); accLayer.scrollTop = 0;
@@ -1015,11 +1017,14 @@
     if(ACC_F === 'never') return !m.requests;
     if(ACC_F === 'nopush') return !m.push;
     if(ACC_F === 'photo') return !!m.photo;
+    if(ACC_F === 'prof') return !!m.profileDone;
+    if(ACC_F === 'noprof') return !m.profileDone;
     return true;
   }
   function renderAccounts(full){
     const q = ACC_Q.trim().toLowerCase().replace(/^@/, '');
-    const list = ACC.filter(accFilter).filter(function(m){
+    const list0 = ACC.filter(accFilter); if(ACC_F === 'prof') list0.sort(function(x, y){ return String(y.profileDone).localeCompare(String(x.profileDone)); });
+    const list = list0.filter(function(m){
       if(!q) return true;
       return (m.name + ' ' + m.email + ' ' + m.ig + ' ' + (m.phone || '') + ' ' + (m.no || '')).toLowerCase().indexOf(q) >= 0;
     });
@@ -1029,7 +1034,7 @@
       const t = tierOf(m.points);
       return '<div class="adm-acc" data-acc="' + esc(m.id) + '">' + avatarHtml(m.photo, m.name || m.email, 'adm-av--sm') + '<span class="adm-acc__no">' + (m.no ? 'Nº ' + String(m.no).padStart(4, '0') : '') + '</span>' +
         '<span class="adm-acc__tx"><b>' + esc(m.name || m.email) + (m.creator ? ' <span class="adm-creator">⭐</span>' : '') + (m.verified ? ' <span class="adm-verified">✓</span>' : '') + (t ? ' <span class="adm-tier adm-tier--' + t.toLowerCase() + '">★ ' + t + '</span>' : '') + '</b>' +
-        '<em>' + esc(m.email) + (m.ig ? ' · @' + esc(m.ig) : '') + '</em></span>' +
+        '<em>' + (ACC_F === 'prof' ? esc(profSummary(m)) : esc(m.email) + (m.ig ? ' · @' + esc(m.ig) : '')) + '</em></span>' +
         '<span class="adm-acc__r"><b>' + m.points + ' pts</b>' + m.requests + ' req' + (m.noShows ? ' · ' + m.noShows + ' NS' : '') + '</span></div>';
     }).join('');
     const listHtml = (rows || '<div class="adm-empty">No accounts found.</div>') +
@@ -1039,7 +1044,7 @@
         '<input type="search" id="admAccSearch" class="adm-ig-search" placeholder="Search name, email, @handle, phone or Nº" autocomplete="off" value="' + esc(ACC_Q) + '">' +
         '<div class="adm-acc-filters" id="admAccFilters"></div><div id="admAccList"></div>';
     }
-    document.getElementById('admAccFilters').innerHTML = chip('all', 'All') + chip('creator', '⭐ Creators') + chip('verified', '✓ Verified') + chip('silver', '★ Silver+') + chip('noshow', 'No-shows') + chip('never', 'No requests') + chip('nopush', 'No notifications') + chip('photo', '📷 With photo');
+    document.getElementById('admAccFilters').innerHTML = chip('all', 'All') + chip('prof', '✅ Profile done') + chip('noprof', 'No profile yet') + chip('creator', '⭐ Creators') + chip('verified', '✓ Verified') + chip('silver', '★ Silver+') + chip('noshow', 'No-shows') + chip('never', 'No requests') + chip('nopush', 'No notifications') + chip('photo', '📷 With photo');
     document.getElementById('admAccList').innerHTML = '<div class="adm-note" style="margin:0 0 6px">' + list.length + ' shown</div>' + listHtml;
   }
   async function openProfile(uid, from){
@@ -1077,6 +1082,10 @@
         ['Phone', m.phone ? '<a href="tel:' + esc(m.phone) + '">' + esc(m.phone) + '</a>' : ''],
         ['Points', String(m.points)],
         ['Requests', m.requests + ' · ' + m.approved + ' approved' + (m.noShows ? ' · ' + m.noShows + ' no-show' + (m.noShows > 1 ? 's' : '') : '')],
+        ['Profile', m.profileDone ? '✅ Done ' + esc(d(m.profileDone)) : 'Not filled in yet'],
+        ['Music', esc((m.genres || []).join(', '))],
+        ['Night', esc([PQL[m.nightType], PQL[m.goesWith], PQL[m.often]].filter(Boolean).join(' · '))],
+        ['Nights / wants', esc([(m.days || []).join(', '), PQL[m.budget]].filter(Boolean).join(' · '))],
         ['Notifications', m.push ? 'On' : 'Off'],
         ['Joined', esc(d(m.joined)) + (m.referred ? ' · via a friend' : '')],
         ['Last login', esc(d(m.lastSeen))]

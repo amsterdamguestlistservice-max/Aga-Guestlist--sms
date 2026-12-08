@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
       sb.from('push_subscriptions').select('user_id').range(0, 19999),
       sb.from('creators').select('user_id, handle, added_at'),
       sb.from('birthdays').select('user_id, month, day'),
-      sb.from('member_profiles').select('user_id, display_name, bio, avatar_url, is_public, instagram').range(0, 19999)
+      sb.from('member_profiles').select('user_id, display_name, bio, avatar_url, is_public, instagram, genres, night_type, goes_with, often, days, budget, profile_done_at').range(0, 19999)
     ]);
     const mp = {};
     ((mprof && mprof.data) || []).forEach(function (x) { mp[x.user_id] = x; });
@@ -73,6 +73,7 @@ module.exports = async function handler(req, res) {
         requests: s.requests || 0, approved: s.approved || 0, noShows: s.noShows || 0,
         verified: !!s.verified, lastParty: s.last || null, ig: s.ig || '', phone: s.phone || '',
         creator: !!cr[u.id], creatorHandle: (cr[u.id] && cr[u.id].handle) || '', creatorSince: (cr[u.id] && cr[u.id].added_at) || null, invites: invites[u.id] || 0, birthday: bd[u.id] || '',
+        profileDone: (mp[u.id] && mp[u.id].profile_done_at) || null, genres: (mp[u.id] && mp[u.id].genres) || [], nightType: (mp[u.id] && mp[u.id].night_type) || '', goesWith: (mp[u.id] && mp[u.id].goes_with) || '', often: (mp[u.id] && mp[u.id].often) || '', days: (mp[u.id] && mp[u.id].days) || [], budget: (mp[u.id] && mp[u.id].budget) || '',
         photo: (mp[u.id] && mp[u.id].avatar_url) || '', nick: (mp[u.id] && mp[u.id].display_name) || '', bio: (mp[u.id] && mp[u.id].bio) || '', isPublic: !!(mp[u.id] && mp[u.id].is_public)
       };
     }).sort(function (a, b) { return (b.joined || '').localeCompare(a.joined || ''); });
