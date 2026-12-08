@@ -1675,12 +1675,12 @@ document.getElementById('eventList').addEventListener('click', async function(e)
         not_authenticated: 'Log in to claim a spot.',
         not_found: 'This guestlist no longer exists.'
       };
-      alert(reasons[data && data.reason] || 'Your spot could not be claimed. Please try again.');
+      agsToast(reasons[data && data.reason] || 'Your spot could not be claimed. Please try again.');
       await loadLiveGuestlists();
     }
   } catch(err){
     console.warn('Claim failed.', err);
-    alert('Something went wrong while claiming your spot. Please try again.');
+    agsToast('Something went wrong while claiming your spot. Please try again.');
     btn.disabled = false;
     btn.textContent = 'Request access';
   }
@@ -3590,7 +3590,7 @@ document.getElementById('newPasswordForm').addEventListener('submit', async func
   // Reset links from email always open in the phone's browser, never in the
   // installed home-screen app, so point people back to the app.
   if(!isStandaloneApp()){
-    alert('Your password has been changed! Have you added AGS to your home screen? Open the app from there and log in with your new password.');
+    agsToast('Password changed. Open AGS from your home screen and log in with your new password.', 12000);
   }
   checkNotificationGate();
 });
@@ -4568,7 +4568,7 @@ async function saveEditRequest(){
   if(!res.data || res.data.length === 0){
     closeEditRequest();
     await loadMyRequests();
-    window.alert("This request was already approved, so it can't be changed anymore.");
+    agsToast("This request was already approved, so it can't be changed anymore.");
     return;
   }
   closeEditRequest();
@@ -5359,7 +5359,7 @@ function showStoryPreview(url, name){
     document.body.appendChild(ov);
     ov.addEventListener('click', function(e){ if(e.target === ov || e.target.closest('.story-preview__close')) ov.classList.remove('is-open'); });
   }
-  ov.innerHTML = '<div class="story-preview__inner"><img src="' + url + '" alt="Your story">' +
+  ov.innerHTML = '<div class="story-preview__inner"><img src="' + url + '" alt="Your story" loading="lazy" decoding="async">' +
     '<p>Press and hold the image to save it, then post it to your story.</p>' +
     '<a class="btn btn--solid" href="' + url + '" download="' + name + '">Save image</a>' +
     '<button type="button" class="story-preview__close">Close</button></div>';
@@ -5626,8 +5626,18 @@ document.addEventListener('click', function(e){
 // 7. Haptics: native plugin when the iPhone app has it; vibration on Android;
 // the iOS 18 "switch" tick in Safari/WebView otherwise.
 var hapticSwitch = null;
+function agsToast(msg, ms){
+  try{
+    document.querySelectorAll('.ags-toast').forEach(function(x){ x.remove(); });
+    const t = document.createElement('div'); t.className = 'ags-toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t);
+    requestAnimationFrame(function(){ t.classList.add('is-in'); });
+    setTimeout(function(){ t.classList.remove('is-in'); setTimeout(function(){ t.remove(); }, 300); }, ms || 4500);
+  } catch(e){}
+}
 function haptic(kind){
   try{
+    if(navigator.userActivation && !navigator.userActivation.hasBeenActive && !IS_NATIVE) return; // browsers block vibration before a tap
     const H = IS_NATIVE && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
     if(H){ kind === 'success' ? H.notification({ type: 'SUCCESS' }) : H.impact({ style: 'LIGHT' }); return; }
     if(navigator.vibrate){ navigator.vibrate(kind === 'success' ? [12, 60, 18] : 8); return; }
@@ -6497,7 +6507,7 @@ async function addToWallet(requestId, btn){
     try{ haptic('light'); } catch(e){}
     window.location.href = j.url;
   } catch(e){
-    window.alert(String(e && e.message) === 'not_approved' ? 'Your spot isn’t confirmed yet. You can add it to Wallet once you’re approved.' : 'Could not create your Wallet pass right now. Please try again.');
+    agsToast(String(e && e.message) === 'not_approved' ? 'Your spot isn’t confirmed yet. You can add it to Wallet once you’re approved.' : 'Could not create your Wallet pass right now. Please try again.');
   } finally {
     if(btn){ setTimeout(function(){ btn.disabled = false; btn.classList.remove('is-busy'); }, 1500); }
   }

@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://ogyvzgkykyesjozwmkds.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Amsterdam Guestlist Service</title>
 <meta name="description" content="Discover Amsterdam's best nightlife events, request guestlist access, and book tables.">
 <link rel="canonical" href="https://www.amsterdamguestlistservice.website/app/">
@@ -1329,6 +1329,10 @@ body{ background:#020202; }
 .onb__chip{ padding:10px 15px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.04); color:#fff; font:600 13.5px/1 var(--sans, Inter, sans-serif); cursor:pointer; transition:all .15s ease; }
 .onb__chip.on{ background:linear-gradient(100deg,#c9a24a,#f1dc9c 50%,#c9a24a); color:#1a1408; border-color:transparent; }
 .onb__btns{ display:flex; flex-direction:column; gap:10px; margin-top:30px; }
+@media (pointer:coarse){ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea{ font-size:max(16px, 1em); } }
+.ags-toast{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 92px); transform:translate(-50%,16px); max-width:min(90vw,380px); padding:13px 18px; border-radius:14px; background:rgba(24,20,12,.96); border:1px solid rgba(201,162,74,.5); color:#fff; font:600 13.5px/1.4 var(--sans, Inter, sans-serif); text-align:center; z-index:10000; opacity:0; transition:opacity .25s ease, transform .25s ease; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+.ags-toast.is-in{ opacity:1; transform:translate(-50%,0); }
+
 .pick-card{ display:flex; gap:14px; align-items:stretch; margin:12px 16px 4px; padding:14px; border:1px solid rgba(201,162,74,.45); border-radius:18px; background:linear-gradient(135deg, rgba(201,162,74,.16), rgba(255,255,255,.03)); }
 .pick-card[hidden]{ display:none; }
 .pick-card:not(:has(.pick-card__img)){ flex-direction:column; }
@@ -1833,7 +1837,7 @@ body.is-night .app-tabbar{ box-shadow:0 0 0 1px rgba(233,209,139,.35), 0 10px 40
 <div class="tour" id="welcomeOverlay" role="dialog" aria-label="Welcome to AGS">
   <div class="tour__glow" aria-hidden="true"></div>
   <div class="tour__top">
-    <div class="tour__bars" id="tourBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="tour__bars" id="tourBars"><i></i><i></i><i></i><i></i></div>
     <button type="button" class="tour__skip" id="tourSkipBtn">Skip</button>
   </div>
   <div class="tour__track" id="tourTrack">
@@ -1857,35 +1861,11 @@ body.is-night .app-tabbar{ box-shadow:0 0 0 1px rgba(233,209,139,.35), 0 10px 40
       </div>
     </section>
     <section class="tour__slide">
-      <div class="tour__phone"><img data-src="tour/watch.webp" alt="" decoding="async"></div>
-      <div class="tour__copy">
-        <small class="tour__eyebrow">02 &middot; Watch</small>
-        <h2 class="tour__title">See it before you go</h2>
-        <p class="tour__sub">Swipe through party videos and flyers. Like what you see? Request access straight from the feed.</p>
-      </div>
-    </section>
-    <section class="tour__slide">
       <div class="tour__phone"><img data-src="tour/onetap.webp" alt="" decoding="async"></div>
       <div class="tour__copy">
-        <small class="tour__eyebrow">03 &middot; One tap</small>
+        <small class="tour__eyebrow">02 &middot; One tap</small>
         <h2 class="tour__title">On the list in one tap</h2>
         <p class="tour__sub">Fill in your details once. After that one tap sends your request, and bringing friends takes one more.</p>
-      </div>
-    </section>
-    <section class="tour__slide">
-      <div class="tour__phone"><img data-src="tour/levels.webp" alt="" decoding="async"></div>
-      <div class="tour__copy">
-        <small class="tour__eyebrow">04 &middot; Level up</small>
-        <h2 class="tour__title">Go out. Level up.</h2>
-        <p class="tour__sub">Every approved night earns points. Climb from Bronze to VIP for secret parties, priority and drops three times a week.</p>
-      </div>
-    </section>
-    <section class="tour__slide">
-      <div class="tour__phone"><img data-src="tour/concierge.webp" alt="" decoding="async"></div>
-      <div class="tour__copy">
-        <small class="tour__eyebrow">05 &middot; Your concierge</small>
-        <h2 class="tour__title">I&rsquo;ll pick your night</h2>
-        <p class="tour__sub">Not sure where to go? Tell me your vibe and I&rsquo;ll find the party. Need a table? Message me right in the app.</p>
       </div>
     </section>
     <section class="tour__slide tour__slide--bell">
@@ -1894,7 +1874,7 @@ body.is-night .app-tabbar{ box-shadow:0 0 0 1px rgba(233,209,139,.35), 0 10px 40
         <span class="tour__ping">Your list is approved &#9989;</span>
       </div>
       <div class="tour__copy">
-        <small class="tour__eyebrow">06 &middot; Stay in the loop</small>
+        <small class="tour__eyebrow">03 &middot; Stay in the loop</small>
         <h2 class="tour__title">Never miss a night</h2>
         <p class="tour__sub">Turn on notifications to hear the second you&rsquo;re approved, a drop goes live or a new party lands. Want it first? Join the Inner Circle under Account.</p>
       </div>
