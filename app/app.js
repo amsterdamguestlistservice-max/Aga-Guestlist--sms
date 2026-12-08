@@ -1120,6 +1120,7 @@ function eventGenres(ev){ return (ev && (ev.genres || GENRES_BY_NAME[ev.name])) 
 
 /* ---- For you (15): parties like the ones you went to, opened or follow ---- */
 let MY_PREFS = null; // { names:{}, venues:{}, genres:{}, follows:Set }
+let MY_PQ = null;    // my profile answers (music, night, company, days, budget)
 let MY_FOLLOWS = new Set();
 async function loadMyPrefs(){
   if(!supabaseClient || !currentUser) return;
@@ -1142,8 +1143,19 @@ async function loadMyPrefs(){
     });
     MY_FOLLOWS = new Set((follows.data || []).map(function(f){ return f.venue; }));
     try{
-      const { data: mp } = await supabaseClient.from('member_profiles').select('genres').eq('user_id', currentUser.id).maybeSingle();
+      const { data: mp } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
+      MY_PQ = mp || {};
       ((mp && mp.genres) || []).forEach(function(g){ add(prefs.genres, g, 3); });
+    } catch(e){}
+    try{ // what you said after a party: good nights count more, bad nights less
+      const { data: rr } = await supabaseClient.from('party_ratings').select('event_name, rating, would_return').limit(100);
+      (rr || []).forEach(function(r){
+        let w = r.rating >= 4 ? 3 : (r.rating <= 2 ? -3 : 0);
+        if(r.would_return === 'yes') w += 2; else if(r.would_return === 'no') w -= 3;
+        if(!w) return;
+        add(prefs.names, r.event_name, w);
+        (GENRES_BY_NAME[r.event_name] || []).forEach(function(g){ add(prefs.genres, g, w > 0 ? 2 : -2); });
+      });
     } catch(e){}
     MY_PREFS = prefs;
     renderEventList();
@@ -1345,6 +1357,7 @@ function renderEventList(){
   const list = document.getElementById('eventList');
   try{ renderFeaturedHero(); } catch(e){}
   try{ renderStoryBar(); } catch(e){}
+  try{ renderPickCard(); } catch(e){}
   let lastGroup = '';
   updateEventsHeadline();
   list.innerHTML = getSortedEvents().map(function(ev, i){
@@ -1633,6 +1646,7 @@ document.getElementById('eventList').addEventListener('click', async function(e)
     rememberEventAndLogin(EVENTS.find(function(x){ return x.id === btn.dataset.eventId; }));
     return;
   }
+  if(!(await ensureProfileDone())) return; // profile first, so we can help you pick the right party
 
   const eventId = btn.dataset.eventId;
   const ev = EVENTS.find(function(x){ return x.id === eventId; });
@@ -2633,6 +2647,7 @@ document.getElementById('glForm').addEventListener('submit', async function(e){
     showAuthError('loginError', 'Log in or create an account to send your request — your details are kept.');
     return;
   }
+  if(!(await ensureProfileDone())) return; // profile first, so we can help you pick the right party
 
   let valid = true;
 
@@ -3256,6 +3271,8 @@ function showPartyRatingSheet(night){
     '<div class="rate-stars" role="radiogroup" aria-label="Rating">' +
       [1,2,3,4,5].map(function(n){ return '<button type="button" class="rate-star" data-n="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + '">★</button>'; }).join('') +
     '</div>' +
+    '<div class="rate-again"><span>Would you go again?</span><div class="onb__chips">' +
+      [['yes','Yes 🙌'],['maybe','Maybe'],['no','No']].map(function(a){ return '<button type="button" class="onb__chip" data-again="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div></div>' +
     '<textarea id="rateComment" class="rate-comment" maxlength="500" placeholder="Anything to share? (optional)"></textarea>' +
     '<div class="err" id="rateErr"></div>' +
     '<div class="quick-sheet__btns">' +
@@ -3273,6 +3290,13 @@ function showPartyRatingSheet(night){
       if(typeof AppSound !== 'undefined') try{ AppSound.play('tap'); } catch(e){}
     });
   });
+  let again = '';
+  body.querySelectorAll('[data-again]').forEach(function(c){
+    c.addEventListener('click', function(){
+      again = c.dataset.again;
+      body.querySelectorAll('[data-again]').forEach(function(x){ x.classList.toggle('on', x === c); });
+    });
+  });
   document.getElementById('rateLater').addEventListener('click', function(){
     try{ localStorage.setItem('ags_rate_skip_' + key, '1'); } catch(e){}
     closeQuickSheet();
@@ -3281,8 +3305,10 @@ function showPartyRatingSheet(night){
     send.disabled = true; send.textContent = 'Sending…';
     const comment = (document.getElementById('rateComment').value || '').trim().slice(0, 500);
     const { error } = await supabaseClient.from('party_ratings').insert({
-      event_name: night.event_name, event_date: night.event_date, rating: stars, comment: comment || null
+      event_name: night.event_name, event_date: night.event_date, rating: stars, comment: comment || null,
+      would_return: again || null
     });
+    try{ loadMyPrefs(); } catch(e){}
     if(error && !/duplicate|unique/i.test(error.message || '')){
       send.disabled = false; send.textContent = 'Send rating';
       document.getElementById('rateErr').textContent = 'Could not send right now. Please try again.';
@@ -4091,7 +4117,7 @@ document.getElementById('signOutBtn').addEventListener('click', async function()
   if(supabaseClient){ await supabaseClient.auth.signOut(); }
   currentUser = null;
   IS_MEMBER = false;
-  MY_PREFS = null; MY_FOLLOWS = new Set(); MY_PROFILE = null; INBOX = []; try{ updateInboxBadge(); } catch(e){}
+  MY_PREFS = null; MY_PQ = null; MY_FOLLOWS = new Set(); MY_PROFILE = null; INBOX = []; try{ updateInboxBadge(); } catch(e){}
   const pc = document.getElementById('profileCard'); if(pc){ pc.hidden = true; pc.innerHTML = ''; }
   const bb = document.getElementById('badgeBox'); if(bb) bb.hidden = true;
   for(let i = EVENTS.length - 1; i >= 0; i--){ if(EVENTS[i].secret) EVENTS.splice(i, 1); }
@@ -5793,6 +5819,161 @@ function bindEmptyState(root){
   });
 })();
 
+
+/* ---- Profile quiz + personal pick: we ask what you like, then pick the right party ---- */
+const PQ_OPTS = {
+  night:  [['dance', 'Dancing all night 💃'], ['both', 'A bit of both'], ['chill', 'Drinks & chill vibes 🥂']],
+  with:   [['solo', 'Just me'], ['duo', 'With a friend'], ['group', 'With a group (3+)']],
+  often:  [['weekly', 'Every week'], ['2x', '2–3 times a month'], ['monthly', 'About once a month'], ['special', 'Special occasions']],
+  days:   [['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']],
+  budget: [['guestlist', 'Guestlist'], ['discount', 'Discount tickets'], ['table', 'Tables & VIP']]
+};
+async function loadMyPq(force){
+  if(!supabaseClient || !currentUser) return null;
+  if(MY_PQ && !force) return MY_PQ;
+  try{
+    const { data } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
+    MY_PQ = data || {};
+  } catch(e){ MY_PQ = MY_PQ || {}; }
+  return MY_PQ;
+}
+// Resolves true when the profile is complete (or gets completed now), false if the person backs out.
+async function ensureProfileDone(){
+  if(!currentUser || !supabaseClient) return true;
+  const p = await loadMyPq();
+  if(p && p.profile_done_at) return true;
+  return openProfileQuiz(p || {});
+}
+function openProfileQuiz(existing){
+  return new Promise(function(resolve){
+    if(document.getElementById('profileQuiz')){ resolve(false); return; }
+    const genres = []; Object.keys(GENRES_BY_NAME).forEach(function(n){ GENRES_BY_NAME[n].forEach(function(g){ if(genres.indexOf(g) < 0) genres.push(g); }); });
+    const sel = { genres: new Set(existing.genres || []), night: existing.night_type || '', with: existing.goes_with || '', often: existing.often || '', days: new Set(existing.days || []), budget: existing.budget || '' };
+    const meta = currentUser.user_metadata || {};
+    const esc = function(v){ return String(v || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+    const el = document.createElement('div'); el.className = 'onb'; el.id = 'profileQuiz';
+    document.body.appendChild(el); document.body.style.overflow = 'hidden';
+    const close = function(ok){ el.classList.remove('is-in'); document.body.style.overflow = ''; setTimeout(function(){ el.remove(); }, 350); resolve(ok); };
+    const chips = function(q, list, multi){
+      return '<div class="onb__chips">' + list.map(function(o){
+        const on = multi ? sel[q].has(o[0]) : sel[q] === o[0];
+        return '<button type="button" class="onb__chip' + (on ? ' on' : '') + '" data-q="' + q + '" data-v="' + o[0] + '" data-m="' + (multi ? 1 : 0) + '">' + esc(o[1]) + '</button>';
+      }).join('') + '</div>';
+    };
+    const valid = function(){ return sel.genres.size && sel.night && sel.with && sel.often && sel.days.size && sel.budget; };
+    el.innerHTML = '<div class="onb__inner"><small>Your profile</small><h2>Let’s find your parties</h2>' +
+      '<p>Six quick questions, so we always point you to the right night. Takes 30 seconds.</p>' +
+      '<div class="onb__label">Your music</div><div class="onb__chips">' + genres.map(function(g){ return '<button type="button" class="onb__chip' + (sel.genres.has(g) ? ' on' : '') + '" data-q="genres" data-v="' + esc(g) + '" data-m="1">♫ ' + esc(g) + '</button>'; }).join('') + '</div>' +
+      '<div class="onb__label">What kind of night?</div>' + chips('night', PQ_OPTS.night, false) +
+      '<div class="onb__label">Who do you go out with?</div>' + chips('with', PQ_OPTS.with, false) +
+      '<div class="onb__label">How often do you go out?</div>' + chips('often', PQ_OPTS.often, false) +
+      '<div class="onb__label">Which nights? (pick all that fit)</div>' + chips('days', PQ_OPTS.days, true) +
+      '<div class="onb__label">What are you after?</div>' + chips('budget', PQ_OPTS.budget, false) +
+      '<div class="onb__err" id="pqErr"></div>' +
+      '<div class="onb__btns"><button type="button" class="btn btn--solid" id="pqSave" disabled>Save &amp; continue</button><button type="button" class="onb__skip" id="pqLater">Not now</button></div>' +
+      '<p class="pq-note">You need this once, before you request a spot. You can change it later.</p></div>';
+    const save = el.querySelector('#pqSave');
+    const refresh = function(){ save.disabled = !valid(); };
+    refresh();
+    el.addEventListener('click', async function(e){
+      const c = e.target.closest('[data-q]');
+      if(c){
+        const q = c.dataset.q, v = c.dataset.v;
+        if(c.dataset.m === '1'){ sel[q].has(v) ? sel[q].delete(v) : sel[q].add(v); c.classList.toggle('on'); }
+        else { sel[q] = v; el.querySelectorAll('[data-q="' + q + '"]').forEach(function(x){ x.classList.toggle('on', x === c); }); }
+        try{ haptic('light'); } catch(er){}
+        refresh(); return;
+      }
+      if(e.target.closest('#pqLater')){ close(false); return; }
+      if(e.target.closest('#pqSave') && valid()){
+        save.disabled = true; save.textContent = 'Saving…';
+        const row = { user_id: currentUser.id, display_name: (existing.display_name || meta.first_name || 'Guest').slice(0, 40), genres: Array.from(sel.genres),
+          night_type: sel.night, goes_with: sel.with, often: sel.often, days: Array.from(sel.days), budget: sel.budget,
+          profile_done_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        const { error } = await supabaseClient.from('member_profiles').upsert(row);
+        if(error){ save.disabled = false; save.textContent = 'Save & continue'; el.querySelector('#pqErr').textContent = 'Could not save right now. Please try again.'; return; }
+        MY_PQ = Object.assign({}, existing, row);
+        try{ loadMyPrefs(); } catch(er){}
+        close(true);
+      }
+    });
+    requestAnimationFrame(function(){ el.classList.add('is-in'); });
+  });
+}
+// The party that fits this person best, with the reasons.
+function personalPick(){
+  const p = MY_PQ;
+  if(!p || !p.profile_done_at) return null;
+  const wd = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], wdLong = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const size = p.goes_with === 'solo' ? 1 : p.goes_with === 'duo' ? 2 : 4;
+  const today = new Date(todayAmsterdam() + 'T12:00:00');
+  let best = null;
+  getSortedEvents().forEach(function(ev){
+    if(ev.guestlistStatus === 'closed' || ev.ticketsSoldOut) return;
+    const st = GUESTLIST_STATE[ev.id], info = st ? guestlistUrgencyInfo(st) : null;
+    if(info && info.locked) return;
+    const hasList = ev.guestlistStatus !== 'none';
+    let score = forYouScore(ev); const why = [];
+    const mine = (p.genres || []).filter(function(g){ return eventGenres(ev).indexOf(g) >= 0; });
+    if(mine.length){ score += 3 * mine.length; why.push(mine.slice(0, 2).join(' & ')); }
+    const dt = new Date(ev.date + 'T12:00:00'), d = dt.getDay();
+    if((p.days || []).indexOf(wd[d]) >= 0){ score += 3; why.push('a ' + wdLong[d] + ' night'); }
+    if(!hasList){ if(p.budget === 'discount'){ score += 3; why.push('discount tickets'); } else if(p.budget === 'guestlist'){ score -= 5; } }
+    else if(p.budget === 'guestlist'){ score += 1; }
+    if(info && info.spotsLeft < size) score -= 5;
+    const venue = eventVenueName(ev);
+    if(MY_FOLLOWS.has(venue)) why.push('you follow ' + venue);
+    score -= Math.max(0, (dt - today) / 864e5) * 0.15;
+    if(!best || score > best.score) best = { ev: ev, score: score, why: why };
+  });
+  return best && best.score > 0 ? best : null;
+}
+let PQ_LOADING = false;
+function renderPickCard(){
+  const el = document.getElementById('pickCard');
+  if(!el) return;
+  if(!currentUser){ el.hidden = true; el.innerHTML = ''; return; }
+  if(!MY_PQ){
+    if(!PQ_LOADING){ PQ_LOADING = true; loadMyPq().then(function(){ PQ_LOADING = false; renderPickCard(); }, function(){ PQ_LOADING = false; }); }
+    return;
+  }
+  const esc = function(v){ return String(v || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  if(!MY_PQ.profile_done_at){
+    el.hidden = false;
+    el.innerHTML = '<div class="pick-card__eyebrow">✨ Get your personal picks</div>' +
+      '<div class="pick-card__title">Tell us what you like</div>' +
+      '<div class="pick-card__why">Six quick questions and we’ll tell you which party fits you best.</div>' +
+      '<button type="button" class="btn btn--solid" data-act="quiz">Start</button>';
+    return;
+  }
+  const pick = personalPick();
+  if(!pick){ el.hidden = true; el.innerHTML = ''; return; }
+  const ev = pick.ev, d = new Date(ev.date + 'T00:00:00');
+  const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  const thumb = (ev.clip && ev.clip.poster) || ev.image || '';
+  el.hidden = false;
+  el.innerHTML = (thumb ? '<span class="pick-card__img" style="background-image:url(\'' + esc(thumb).replace(/'/g, '%27') + '\')"></span>' : '') +
+    '<div class="pick-card__body"><div class="pick-card__eyebrow">✨ Picked for you</div>' +
+    '<div class="pick-card__title">' + esc(ev.name) + '</div>' +
+    '<div class="pick-card__meta">' + day + ' · ' + esc(eventVenueName(ev)) + '</div>' +
+    (pick.why.length ? '<div class="pick-card__why">Because: ' + esc(pick.why.join(' · ')) + '</div>' : '') +
+    '<div class="pick-card__btns"><button type="button" class="btn btn--solid" data-act="open" data-id="' + esc(ev.id) + '">See party</button>' +
+    '<button type="button" class="pick-card__edit" data-act="quiz">Edit my profile</button></div></div>';
+}
+(function(){
+  const el = document.getElementById('pickCard');
+  if(!el) return;
+  el.addEventListener('click', async function(e){
+    const b = e.target.closest('[data-act]');
+    if(!b) return;
+    if(b.dataset.act === 'open'){ const ev = EVENTS.find(function(x){ return x.id === b.dataset.id; }); if(ev) openEventSheet(ev); return; }
+    if(b.dataset.act === 'quiz'){
+      const p = await loadMyPq();
+      const ok = await openProfileQuiz(p || {});
+      if(ok){ renderPickCard(); }
+    }
+  });
+})();
 
 /* ---- Onboarding (1): your vibe → your profile → notifications ---- */
 async function maybeShowOnboarding(){
