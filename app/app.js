@@ -3334,6 +3334,16 @@ function showAccountPanel(user){
   claimReferralIfAny();
   maybeShowGroupJoin().then(async function(joined){
     if(joined) return;
+    // Everyone fills in the profile quiz right at the start (new and existing members).
+    try{
+      const pq = await loadMyPq(true);
+      if(!pq || !pq.profile_done_at){
+        const ok = await openProfileQuiz(pq || {}, { required: true });
+        const key = 'ags_onboarded_' + currentUser.id;
+        let seen = false; try{ seen = !!localStorage.getItem(key); } catch(e){}
+        if(ok && !seen){ const mp = await loadMyPq(); showOnboarding(mp || null, key, 1); return; } // name, photo and notifications next
+      }
+    } catch(e){}
     if(await maybeShowOnboarding()) return;
     maybeAskForPartyRating(/[?&]rate=1/.test(window.location.search)).then(function(shown){ if(!shown) maybeAskForReview(); });
   }).catch(function(){});
@@ -5844,7 +5854,8 @@ async function ensureProfileDone(){
   if(p && p.profile_done_at) return true;
   return openProfileQuiz(p || {});
 }
-function openProfileQuiz(existing){
+function openProfileQuiz(existing, opts){
+  const required = !!(opts && opts.required);
   return new Promise(function(resolve){
     if(document.getElementById('profileQuiz')){ resolve(false); return; }
     const genres = []; Object.keys(GENRES_BY_NAME).forEach(function(n){ GENRES_BY_NAME[n].forEach(function(g){ if(genres.indexOf(g) < 0) genres.push(g); }); });
@@ -5870,8 +5881,8 @@ function openProfileQuiz(existing){
       '<div class="onb__label">Which nights? (pick all that fit)</div>' + chips('days', PQ_OPTS.days, true) +
       '<div class="onb__label">What are you after?</div>' + chips('budget', PQ_OPTS.budget, false) +
       '<div class="onb__err" id="pqErr"></div>' +
-      '<div class="onb__btns"><button type="button" class="btn btn--solid" id="pqSave" disabled>Save &amp; continue</button><button type="button" class="onb__skip" id="pqLater">Not now</button></div>' +
-      '<p class="pq-note">You need this once, before you request a spot. You can change it later.</p></div>';
+      '<div class="onb__btns"><button type="button" class="btn btn--solid" id="pqSave" disabled>Save &amp; continue</button>' + (required ? '' : '<button type="button" class="onb__skip" id="pqLater">Not now</button>') + '</div>' +
+      '<p class="pq-note">Takes 30 seconds, only once. You can change it later.</p></div>';
     const save = el.querySelector('#pqSave');
     const refresh = function(){ save.disabled = !valid(); };
     refresh();
@@ -5985,12 +5996,12 @@ async function maybeShowOnboarding(){
   showOnboarding(mp || null, key);
   return true;
 }
-function showOnboarding(existing, key){
+function showOnboarding(existing, key, startStep){
   const genres = []; Object.keys(GENRES_BY_NAME).forEach(function(n){ GENRES_BY_NAME[n].forEach(function(g){ if(genres.indexOf(g) < 0) genres.push(g); }); });
   const clubs = []; getSortedEvents().forEach(function(ev){ const v = eventVenueName(ev); if(clubs.indexOf(v) < 0) clubs.push(v); });
   const pickG = new Set(), pickC = new Set(MY_FOLLOWS);
   const meta = currentUser.user_metadata || {};
-  let step = 0, name = (existing && existing.display_name) || meta.first_name || '', photo = '';
+  let step = startStep || 0, name = (existing && existing.display_name) || meta.first_name || '', photo = '';
   const el = document.createElement('div'); el.className = 'onb'; el.id = 'onboarding';
   document.body.appendChild(el); document.body.style.overflow = 'hidden';
   const esc = function(v){ return String(v || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
