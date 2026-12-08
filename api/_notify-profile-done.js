@@ -14,18 +14,20 @@ module.exports = async function handler(req, res) {
   if (!r.user_id || !r.profile_done_at || old.profile_done_at) { res.status(200).json({ skipped: true }); return; }
   try {
     const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-    let who = r.display_name || 'A member';
+    let who = (r.display_name && r.display_name !== 'Guest') ? r.display_name : '', email = '';
     try {
       const { data } = await sb.auth.admin.getUserById(r.user_id);
-      const m = (data && data.user && data.user.user_metadata) || {};
+      const u = (data && data.user) || {}, m = u.user_metadata || {};
       const full = [m.first_name, m.last_name].filter(Boolean).join(' ');
       if (full) who = full;
+      email = u.email || '';
     } catch (e) {}
+    if (!who) who = email || 'A member';
     const { count } = await sb.from('member_profiles').select('user_id', { count: 'exact', head: true }).not('profile_done_at', 'is', null);
     const bits = [(r.genres || []).slice(0, 3).join(', '), LABEL[r.night_type], LABEL[r.goes_with], LABEL[r.often], LABEL[r.budget]].filter(Boolean);
     const sent = await pushToAdmins({
-      title: '✅ Profile completed · ' + who,
-      body: bits.join(' · ') + (count ? ' — ' + count + ' profiles done' : ''),
+      title: '✅ ' + who + ' completed their profile',
+      body: (email && email !== who ? email + ' · ' : '') + bits.join(' · ') + (count ? ' — ' + count + ' profiles done' : ''),
       url: '/app/index.html'
     });
     res.status(200).json({ ok: true, sent: sent });
