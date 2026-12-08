@@ -793,12 +793,13 @@ const EVENTS = [
     name: "Club Fair",
     date: "2026-12-18",
     time: "23:00",
+    endTime: "05:00",
     venue: "Oliva · Amsterdam",
-    description: "Club Fair at Oliva. Line-up coming soon.",
+    image: "events/club-fair-2026-12-18.jpg",
+    description: "Club Fair, the most special night out, at Oliva. Christmas edition: Moulin Rouge, Hits & House. 23:00 till 05:00.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
-    flyerPending: true, // recurring night (3rd Friday) — add the flyer when it's in
     featured: false,
     countdownEnabled: false
   },
