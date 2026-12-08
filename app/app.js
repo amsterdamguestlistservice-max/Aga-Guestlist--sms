@@ -447,12 +447,11 @@ const EVENTS = [
     image: "events/behind-closed-doors-2026-12-12.jpg",
     clip: { mp4: "events/behind-closed-doors-2026-12-12.mp4", poster: "events/behind-closed-doors-2026-12-12-poster.jpg", vol: 0.89 },
     minAge: 21,
-    description: "An intimate late-night set in one of Amsterdam's most exclusive rooms. The Age OK list (18-20) is full, the guestlist is now 21+ only.",
+    description: "BCD x Solé at Jimmy Woo. Club: Lior, Isis Noah, Elijah Tevrede and Kelly MC. Lounge: Nouki, Saar and Ashley Chrystel. The Age OK list (18-20) is full, the guestlist is now 21+ only.",
     ageOkWaitlist: true,
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
     guestlistUrl: "#guestlist",
-    flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
     countdownEnabled: false
   },
