@@ -3066,6 +3066,7 @@ function showAppStoreBar(){
   banner.querySelector('.install-bar__close').addEventListener('click', function(){
     try{ localStorage.setItem('ags_appstore_dismissed', '1'); } catch(e){}
     banner.classList.remove('is-visible');
+    try{ renderPushNudges(); } catch(e){}
   });
 }
 
@@ -5526,7 +5527,8 @@ async function renderPushNudges(){
   if(ev){
     let snoozed = false;
     try{ snoozed = Date.now() - Number(localStorage.getItem('ags_push_nudge_x') || 0) < PUSH_NUDGE_SNOOZE; } catch(e){}
-    if(state && !snoozed){ ev.innerHTML = pushNudgeHtml(state, 'events'); ev.hidden = false; bindPushNudge(ev, 'events'); }
+    const appBar = document.getElementById('installBanner'); // the App Store bar already says the same: show one at a time
+    if(state && !snoozed && !(appBar && appBar.classList.contains('is-visible'))){ ev.innerHTML = pushNudgeHtml(state, 'events'); ev.hidden = false; bindPushNudge(ev, 'events'); }
     else { ev.hidden = true; ev.innerHTML = ''; }
   }
   // in Account

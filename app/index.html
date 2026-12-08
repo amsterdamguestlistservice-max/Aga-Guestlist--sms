@@ -1329,6 +1329,14 @@ body{ background:#020202; }
 .onb__chip{ padding:10px 15px; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.04); color:#fff; font:600 13.5px/1 var(--sans, Inter, sans-serif); cursor:pointer; transition:all .15s ease; }
 .onb__chip.on{ background:linear-gradient(100deg,#c9a24a,#f1dc9c 50%,#c9a24a); color:#1a1408; border-color:transparent; }
 .onb__btns{ display:flex; flex-direction:column; gap:10px; margin-top:30px; }
+/* Home order: greeting, your pick, stories, parties first; promos and shortcuts after the list */
+#tab-events{ display:flex; flex-direction:column; }
+#tab-events > *{ order:20; }
+#tab-events > .section-head{ order:1; } #tab-events > #nextNight{ order:2; } #tab-events > #pickCard{ order:3; }
+#tab-events > #storyHead{ order:4; } #tab-events > #storyBar{ order:5; } #tab-events > #pushNudge{ order:6; }
+#tab-events > #featuredHero{ order:7; } #tab-events > #venueFilter{ order:8; } #tab-events > #eventList{ order:9; }
+#tab-events > #dropCard{ order:10; } #tab-events > #nyeBanner{ order:11; } #tab-events > #pointsStrip{ order:12; } #tab-events > #bdayNudge{ order:13; }
+
 @media (pointer:coarse){ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea{ font-size:max(16px, 1em); } }
 .ags-toast{ position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 92px); transform:translate(-50%,16px); max-width:min(90vw,380px); padding:13px 18px; border-radius:14px; background:rgba(24,20,12,.96); border:1px solid rgba(201,162,74,.5); color:#fff; font:600 13.5px/1.4 var(--sans, Inter, sans-serif); text-align:center; z-index:10000; opacity:0; transition:opacity .25s ease, transform .25s ease; box-shadow:0 10px 30px rgba(0,0,0,.5); }
 .ags-toast.is-in{ opacity:1; transform:translate(-50%,0); }
