@@ -5514,10 +5514,15 @@ document.addEventListener('click', function(e){
   const a = e.target.closest('a[data-track]');
   if(!a || !supabaseClient) return;
   const ev = EVENTS.find(function(x){ return x.id === a.dataset.eventId; });
-  try{
-    supabaseClient.rpc('log_link_click', { p_event_id: a.dataset.eventId, p_event_name: ev ? ev.name : null, p_kind: a.dataset.track })
-      .then(function(){}, function(){});
-  } catch(err){ /* never block the link */ }
+  // Make sure the session is fresh first, so the click is always tied to the member
+  // (an expired token made the database see "nobody").
+  (async function(){
+    try{
+      let sess = (await supabaseClient.auth.getSession()).data.session;
+      if(!sess){ try{ sess = (await supabaseClient.auth.refreshSession()).data.session; }catch(e){} }
+      await supabaseClient.rpc('log_link_click', { p_event_id: a.dataset.eventId, p_event_name: ev ? ev.name : null, p_kind: a.dataset.track });
+    } catch(err){ /* never block the link */ }
+  })();
 }, true);
 
 
