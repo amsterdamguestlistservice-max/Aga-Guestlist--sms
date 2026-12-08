@@ -688,6 +688,23 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "zoet-taai-prom-2026-12-31",
+    name: "Zoet & Taai · American Prom Edition",
+    date: "2026-12-31",
+    time: "23:00",
+    endTime: "06:00",
+    venue: "Studio’s Aalsmeer · Aalsmeer",
+    image: "events/zoet-taai-prom-2026-12-31.jpg",
+    clip: { mp4: "events/zoet-taai-prom-2026-12-31.mp4", poster: "events/zoet-taai-prom-2026-12-31-poster.jpg", vol: 1 },
+    description: "WOPAF presents Zoet & Taai, American Prom Edition, on New Year’s Eve at Studio’s Aalsmeer. 23:00 till 06:00. Dresscode: suit & tie | elegant dress. Tickets via the link.",
+    guestlistStatus: "none", // tickets only
+    ticketUrl: "https://wopaf.nl",
+    badgeLabel: "NYE · Tickets",
+    guestlistUrl: "#guestlist",
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "huisfissa-2026-12-11",
     name: "Huisfissa",
     date: "2026-12-11",
