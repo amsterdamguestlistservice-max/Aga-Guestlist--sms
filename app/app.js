@@ -759,6 +759,7 @@ const EVENTS = [
     endTime: "03:00",
     venue: "Supperclub · Amsterdam",
     image: "events/allure-2026-12-13.jpg",
+    clip: { mp4: "events/allure-2026-12-13.mp4", poster: "events/allure-2026-12-13-poster.jpg", vol: 1 },
     description: "Allure at Supperclub Amsterdam. Afro House & Afro Tech with Otis Hajo, Lua Cheia, Dauda and Reau. 22:00 till 03:00, no entry after 00:30. RSVP only. Men 21+, women 19+.",
     guestlistStatus: "limited",
     minAge: 19,
