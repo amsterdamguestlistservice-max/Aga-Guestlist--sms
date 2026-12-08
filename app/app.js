@@ -2240,9 +2240,21 @@ function storyItems(ev){
   return items;
 }
 function storySeen(id){ try{ return !!localStorage.getItem('ags_story_' + id); } catch(e){ return false; } }
+// A party leaves the stories once the night is over (its end time, else 6 hours after it starts).
+function storyEnded(ev){
+  const st = new Date(ev.date + 'T' + (ev.time || '22:00'));
+  let end;
+  if(ev.endTime){ end = new Date(ev.date + 'T' + ev.endTime); if(end <= st) end = new Date(end.getTime() + 864e5); }
+  else end = new Date(st.getTime() + 6 * 36e5);
+  return end.getTime() < Date.now();
+}
+// Stories run strictly in date order: soonest party first.
 function storyEvents(){
-  return getSortedEvents().filter(function(ev){ return storyItems(ev).length; }).slice(0, 12)
-    .sort(function(a, b){ return (storySeen(a.id) - storySeen(b.id)) || ((b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0)) || (forYouScore(b) - forYouScore(a)); });
+  return EVENTS.filter(function(ev){
+    return eventVisible(ev) && !storyEnded(ev) && !(ev.flyerPending && isPastEvent(ev)) && storyItems(ev).length;
+  }).sort(function(a, b){
+    return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00'));
+  }).slice(0, 12);
 }
 function renderStoryBar(){
   const bar = document.getElementById('storyBar');
