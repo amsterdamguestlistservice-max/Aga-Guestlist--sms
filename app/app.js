@@ -2085,7 +2085,7 @@ let FEED_OBSERVER = null, FEED_MUTED = true;
 function feedEntries(){
   // One item per party (its video if it has one, otherwise the flyer), in date order.
   const out = [];
-  getSortedEvents().forEach(function(ev){
+  nightEvents().forEach(function(ev){
     const items = storyItems(ev);
     if(!items.length) return;
     const it = items.find(function(x){ return x.video; }) || items[0];
@@ -2248,14 +2248,16 @@ function storyEnded(ev){
   else end = new Date(st.getTime() + 6 * 36e5);
   return end.getTime() < Date.now();
 }
-// Stories run strictly in date order: soonest party first.
-function storyEvents(){
+// Parties whose night is not over yet, soonest first (used by the stories and the feed).
+function nightEvents(){
   return EVENTS.filter(function(ev){
     return eventVisible(ev) && !storyEnded(ev) && !(ev.flyerPending && isPastEvent(ev)) && storyItems(ev).length;
   }).sort(function(a, b){
     return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00'));
-  }).slice(0, 12);
+  });
 }
+// Stories run strictly in date order: soonest party first.
+function storyEvents(){ return nightEvents().slice(0, 12); }
 function renderStoryBar(){
   const bar = document.getElementById('storyBar');
   if(!bar) return;
