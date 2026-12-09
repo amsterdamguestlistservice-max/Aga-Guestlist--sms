@@ -1228,8 +1228,8 @@ function cardTags(ev){
   return tags.length ? '<div class="event-card__tags">' + tags.join('') + '</div>' : '';
 }
 
-// City: the part after "·" in ev.venue ("Bird · Rotterdam"); default Amsterdam.
-function eventCity(ev){ const p = (ev.venue || '').split('·'); return (p[1] || 'Amsterdam').trim(); }
+// City: Rotterdam when the venue says so ("Bird · Rotterdam"), otherwise Amsterdam.
+function eventCity(ev){ return /rotterdam/i.test(ev.venue || '') ? 'Rotterdam' : 'Amsterdam'; } // everything else (incl. Aalsmeer) counts as the Amsterdam area
 let CITY = 'Amsterdam';
 try{ CITY = localStorage.getItem('ags_city') || 'Amsterdam'; } catch(e){}
 function otherCityEvents(){ return EVENTS.some(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && eventCity(ev) !== 'Amsterdam'; }); }

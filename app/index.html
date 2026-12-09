@@ -1336,7 +1336,7 @@ body{ background:#020202; }
 /* Home order: greeting, your pick, stories, parties first; promos and shortcuts after the list */
 #tab-events.is-active{ display:flex; flex-direction:column; }
 #tab-events > *{ order:20; }
-#tab-events > .section-head{ order:1; } #tab-events > #nextNight{ order:2; } #tab-events > #pickCard{ order:3; }
+#tab-events > .section-head{ order:1; } #tab-events > #cityToggle{ order:1; } #tab-events > #nextNight{ order:2; } #tab-events > #pickCard{ order:3; }
 #tab-events > #storyHead{ order:4; } #tab-events > #storyBar{ order:5; } #tab-events > #pushNudge{ order:6; }
 #tab-events > #featuredHero{ order:7; } #tab-events > #venueFilter{ order:8; } #tab-events > #eventList{ order:9; }
 #tab-events > #dropCard{ order:10; } #tab-events > #nyeBanner{ order:11; } #tab-events > #pointsStrip{ order:12; } #tab-events > #bdayNudge{ order:13; }
@@ -2042,6 +2042,7 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
       <h1 id="eventsHeadline">Upcoming Events</h1>
       <p id="eventsSub">Amsterdam nightlife, curated.</p>
     </div>
+    <div class="city-toggle" id="cityToggle" hidden></div>
     <div class="next-night" id="nextNight" hidden><!-- rendered by JS --></div>
     <div class="story-head" id="storyHead" hidden><span>Stories</span><em>Tap to watch</em></div>
     <div class="story-bar" id="storyBar" hidden><!-- rendered by JS --></div>
@@ -2050,7 +2051,6 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
     <div class="featured-hero" id="featuredHero" hidden role="button" tabindex="0" aria-label="Featured party, open the guestlist"><!-- rendered by JS --></div>
     <div class="points-strip" id="pointsStrip" hidden><!-- rendered by JS --></div>
     <div class="pick-card" id="pickCard" hidden><!-- rendered by JS --></div>
-    <div class="city-toggle" id="cityToggle" hidden></div>
     <div class="venue-filter" id="venueFilter"><!-- rendered by JS --></div>
     <div class="event-list" id="eventList"><!-- rendered by JS --></div>
 
