@@ -833,6 +833,19 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "kayente-2027-01-29",
+    name: "Kayente",
+    date: "2027-01-29",
+    venue: "Bird · Rotterdam",
+    description: "Kayente at Bird Rotterdam. Tropical vibes and global rhythms. Line-up coming soon.",
+    guestlistStatus: "soon",
+    ticketUrl: "#",
+    guestlistUrl: "#guestlist",
+    flyerPending: true, // add the flyer when it's in
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "roza-2027-01-22",
     name: "Roza",
     date: "2027-01-22",
@@ -1215,8 +1228,33 @@ function cardTags(ev){
   return tags.length ? '<div class="event-card__tags">' + tags.join('') + '</div>' : '';
 }
 
+// City: the part after "·" in ev.venue ("Bird · Rotterdam"); default Amsterdam.
+function eventCity(ev){ const p = (ev.venue || '').split('·'); return (p[1] || 'Amsterdam').trim(); }
+let CITY = 'Amsterdam';
+try{ CITY = localStorage.getItem('ags_city') || 'Amsterdam'; } catch(e){}
+function otherCityEvents(){ return EVENTS.some(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && eventCity(ev) !== 'Amsterdam'; }); }
+if(!otherCityEvents()) CITY = 'Amsterdam';
+function renderCityToggle(){
+  const el = document.getElementById('cityToggle');
+  if(!el) return;
+  const cities = ['Amsterdam'];
+  EVENTS.forEach(function(ev){ if(!isPastEvent(ev) && eventVisible(ev) && cities.indexOf(eventCity(ev)) < 0) cities.push(eventCity(ev)); });
+  if(cities.length < 2){ el.hidden = true; return; }
+  el.hidden = false;
+  const eb0 = document.getElementById('eventsEyebrow'); if(eb0) eb0.textContent = CITY + ' · After Dark';
+  el.innerHTML = cities.map(function(c){ return '<button type="button" class="city-toggle__btn' + (c === CITY ? ' is-active' : '') + '" data-city="' + c + '">' + c + '</button>'; }).join('');
+  el.querySelectorAll('.city-toggle__btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      CITY = b.dataset.city;
+      try{ localStorage.setItem('ags_city', CITY); } catch(e){}
+      const vf = document.getElementById('venueFilter'); if(vf) vf.dataset.active = 'all|All';
+      const eb = document.getElementById('eventsEyebrow'); if(eb) eb.textContent = CITY + ' · After Dark';
+      renderCityToggle(); renderEventList(); try{ renderVenueFilter(); } catch(e){}
+    });
+  });
+}
 function getSortedEvents(){
-  return EVENTS.filter(function(ev){ return !isPastEvent(ev) && eventVisible(ev); }).sort(function(a, b){
+  return EVENTS.filter(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && eventCity(ev) === CITY; }).sort(function(a, b){
     return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00')); // no time yet: sort by date
   });
 }
@@ -1364,12 +1402,12 @@ function updateEventsHeadline(){
     try{ if(sub) sub.innerHTML = personalSubline(); } catch(e){}
     return;
   }
-  if(sub) sub.textContent = 'Amsterdam nightlife, curated.';
+  if(sub) sub.textContent = CITY + ' nightlife, curated.';
   const first = getSortedEvents()[0];
   if(!h || !first) return;
   const label = nightGroupLabel(first.date);
-  h.textContent = label === 'Tonight' ? 'Tonight in Amsterdam'
-    : label === 'Coming up' ? 'Upcoming in Amsterdam' : 'This week in Amsterdam';
+  h.textContent = label === 'Tonight' ? 'Tonight in ' + CITY
+    : label === 'Coming up' ? 'Upcoming in ' + CITY : 'This week in ' + CITY;
 }
 function renderEventList(){
   const list = document.getElementById('eventList');
@@ -2290,7 +2328,7 @@ function storyEnded(ev){
 // Parties whose night is not over yet, soonest first (used by the stories and the feed).
 function nightEvents(){
   return EVENTS.filter(function(ev){
-    return eventVisible(ev) && !storyEnded(ev) && !(ev.flyerPending && isPastEvent(ev)) && storyItems(ev).length;
+    return eventVisible(ev) && eventCity(ev) === CITY && !storyEnded(ev) && !(ev.flyerPending && isPastEvent(ev)) && storyItems(ev).length;
   }).sort(function(a, b){
     return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00'));
   });
@@ -3188,6 +3226,7 @@ if(isIos && !IS_NATIVE){
 /* ================================================================
    INIT
    ================================================================ */
+try{ renderCityToggle(); } catch(e){}
 renderEventList();
 renderVenueFilter();
 renderPastEventList();

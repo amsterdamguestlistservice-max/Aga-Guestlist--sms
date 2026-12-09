@@ -645,6 +645,10 @@ a.btn.btn--table::after{ content:""; position:absolute; inset:0; background:line
 }
 .venue-filter__pill.is-active{ background:var(--gold); border-color:var(--gold); color:var(--black); }
 .event-card.is-filtered-out{ display:none; }
+.city-toggle{ display:flex; gap:0; margin:0 18px 12px; border:1px solid var(--line); width:max-content; }
+.city-toggle[hidden]{ display:none; }
+.city-toggle__btn{ padding:9px 20px; background:transparent; border:0; color:var(--muted); font-size:11px; letter-spacing:0.12em; text-transform:uppercase; }
+.city-toggle__btn.is-active{ background:var(--gold); color:var(--black); }
 
 /* ===== The Backroom (members-only chat) ===== */
 .salon-card{ border:1px solid var(--line); background:var(--charcoal); padding:16px; margin-bottom:14px; display:none; }
@@ -2034,7 +2038,7 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
   <!-- EVENTS TAB -->
   <section class="tab-panel is-active" id="tab-events">
     <div class="section-head">
-      <div class="section-eyebrow">Amsterdam · After Dark</div>
+      <div class="section-eyebrow" id="eventsEyebrow">Amsterdam · After Dark</div>
       <h1 id="eventsHeadline">Upcoming Events</h1>
       <p id="eventsSub">Amsterdam nightlife, curated.</p>
     </div>
@@ -2046,6 +2050,7 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
     <div class="featured-hero" id="featuredHero" hidden role="button" tabindex="0" aria-label="Featured party, open the guestlist"><!-- rendered by JS --></div>
     <div class="points-strip" id="pointsStrip" hidden><!-- rendered by JS --></div>
     <div class="pick-card" id="pickCard" hidden><!-- rendered by JS --></div>
+    <div class="city-toggle" id="cityToggle" hidden></div>
     <div class="venue-filter" id="venueFilter"><!-- rendered by JS --></div>
     <div class="event-list" id="eventList"><!-- rendered by JS --></div>
 
