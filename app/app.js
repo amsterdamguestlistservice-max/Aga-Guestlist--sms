@@ -721,6 +721,7 @@ const EVENTS = [
   },
   {
     id: "desire-2026-12-12",
+    listCount: 40, // people on the list per the door list (Attendium), shown instead of the app-only count
     name: "Desire",
     date: "2026-12-12",
     time: "23:00",
@@ -1498,7 +1499,7 @@ async function loadMyWaitlist(){
   } catch(err){ /* optional */ }
 }
 function guestsOnList(ev){
-  return ev ? (GUEST_COUNTS[ev.name + '|' + ev.date] || 0) : 0;
+  return ev ? Math.max(GUEST_COUNTS[ev.name + '|' + ev.date] || 0, ev.listCount || 0) : 0;
 }
 
 function guestlistUrgencyInfo(state){
