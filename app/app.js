@@ -1202,7 +1202,7 @@ async function loadProof(){
 function proofHtml(ev){
   const r = PROOF.ratings[ev.name], t = PROOF.trending[ev.id];
   const out = [];
-  if(r && r.n >= 3) out.push('<span class="is-star">★ ' + Number(r.avg).toFixed(1) + ' · ' + r.n + ' guests</span>');
+  if(r && r.n >= 2) out.push('<span class="is-star">★ ' + Number(r.avg).toFixed(1) + ' · ' + r.n + ' guests</span>');
   if(t) out.push('<span class="is-hot">🔥 ' + t + ' looking today</span>');
   return out.length ? '<div class="event-card__proof">' + out.join('') + '</div>' : '';
 }
@@ -1652,6 +1652,7 @@ function startGuestlistTicker(){
   // Skip the refresh while the app is in the background, and catch up when it comes back.
   setInterval(function(){ if(!document.hidden) loadLiveGuestlists(); }, 20000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) loadLiveGuestlists(); });
+  setTimeout(loadProof, 900); // real guest ratings + 'looking today' on the party cards
 }
 
 document.getElementById('eventList').addEventListener('click', async function(e){
