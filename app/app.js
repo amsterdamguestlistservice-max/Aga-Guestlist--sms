@@ -838,6 +838,7 @@ const EVENTS = [
     date: "2027-01-29",
     venue: "Bird · Rotterdam",
     clip: { mp4: "events/kayente-2027-01-29.mp4", poster: "events/kayente-2027-01-29-poster.jpg" },
+    clipCard: true, // play the clip in the event list too
     description: "Kayente at Bird Rotterdam. Tropical vibes and global rhythms. Line-up coming soon.",
     guestlistStatus: "none",
     badgeLabel: "Discount Tickets Coming Soon",
@@ -1038,6 +1039,9 @@ function imgTag(src, alt, attrs){
     ' alt="' + String(alt || '').replace(/"/g, '&quot;') + '"' + (attrs || '') + '>';
 }
 function eventMedia(ev, attrs){
+  if(ev.clipCard && ev.clip && ev.clip.mp4 && !isPastEvent(ev)){
+    return '<video class="card-clip" src="' + ev.clip.mp4 + '" poster="' + (ev.clip.poster || '') + '" muted loop playsinline preload="none" aria-label="' + String(ev.name).replace(/"/g, '') + '"></video>';
+  }
   if((ev.flyerPending && !isPastEvent(ev)) || !ev.image){
     return autoPoster(ev);
   }
@@ -1452,6 +1456,16 @@ function renderEventList(){
 
   revealCardsOnScroll();
   setTimeout(refreshCardBadges, 0);
+  // Cards with a clip (ev.clipCard) play it muted while on screen; light on data (preload none).
+  try{
+    const vids = list.querySelectorAll('video.card-clip');
+    if(vids.length && 'IntersectionObserver' in window){
+      const io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.play().catch(function(){}); } else { e.target.pause(); } }); }, { threshold: 0.5 });
+      vids.forEach(function(v){ io.observe(v); });
+    }
+    if(vids.length){ vids.forEach(function(v){ if(v.parentElement) v.parentElement.classList.add('is-loaded'); v.closest('.event-card') && v.closest('.event-card').classList.add('is-img-ready'); });
+    }
+  } catch(e){}
   list.querySelectorAll('.event-card').forEach(function(c){
     const im = c.querySelector('img'); const ok = function(){ c.classList.add('is-img-ready'); };
     if(!im || im.complete) ok(); else { im.addEventListener('load', ok, { once:true }); im.addEventListener('error', ok, { once:true }); }
