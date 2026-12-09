@@ -1216,12 +1216,12 @@ function cardTags(ev){
 
 function getSortedEvents(){
   return EVENTS.filter(function(ev){ return !isPastEvent(ev) && eventVisible(ev); }).sort(function(a, b){
-    return new Date(a.date + 'T' + a.time) - new Date(b.date + 'T' + b.time);
+    return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00')); // no time yet: sort by date
   });
 }
 function getPastEvents(){
   return EVENTS.filter(isPastEvent).sort(function(a, b){
-    return new Date(b.date + 'T' + b.time) - new Date(a.date + 'T' + a.time);
+    return new Date(b.date + 'T' + (b.time || '22:00')) - new Date(a.date + 'T' + (a.time || '22:00'));
   });
 }
 
