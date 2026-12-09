@@ -329,12 +329,17 @@
         }).join('') + '</div><div class="adm-note" style="margin-top:6px">Counted from 23 Nov. Each person counts once per day.</div>' : '<div class="adm-empty">No data yet.</div>';
     }
     const rt = s.ratings || [];
-    document.getElementById('admRatings').innerHTML = rt.length ? rt.map(function(r){
+    const AGAIN = { yes: 'would go again', maybe: 'maybe again', no: 'would not go again' };
+    document.getElementById('admRatings').innerHTML = rt.length ? rt.map(function(r, i){
       const d = new Date(r.date + 'T12:00:00');
-      return '<div class="adm-top">' + esc(r.name) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) +
-        '<span>' + '★'.repeat(Math.round(r.avg)) + ' ' + r.avg + ' (' + r.count + ')</span></div>' +
-        (r.comments || []).map(function(c){ return '<div class="adm-note" style="margin:2px 0 8px 12px">' + '★'.repeat(c.rating) + ' “' + esc(c.text) + '”</div>'; }).join('');
+      return '<div class="adm-top" data-rate="' + i + '" style="cursor:pointer">' + esc(r.name) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) +
+        '<span>' + '★'.repeat(Math.round(r.avg)) + ' ' + r.avg + ' (' + r.count + ') ▾</span></div>' +
+        '<div class="adm-rate-list" id="admRate' + i + '" hidden>' + (r.people || []).map(function(p){
+          return '<div class="adm-note" style="margin:2px 0 10px 12px"><b>' + esc(p.who) + '</b> · ' + '★'.repeat(p.rating) + (p.again && AGAIN[p.again] ? ' · ' + AGAIN[p.again] : '') + (p.text ? '<br>“' + esc(p.text) + '”' : '') + '</div>';
+        }).join('') + '</div>';
     }).join('') : '<div class="adm-empty">No ratings yet. Guests are asked the Monday after a party.</div>';
+    const rl = document.getElementById('admRatings');
+    if(!rl.dataset.bound){ rl.dataset.bound = '1'; rl.addEventListener('click', function(e){ const h = e.target.closest('[data-rate]'); if(!h) return; const box = document.getElementById('admRate' + h.dataset.rate); if(box) box.hidden = !box.hidden; }); }
     EVS = s.upcoming || [];
     renderEvents();
     renderFilter();

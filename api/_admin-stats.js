@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
 
     const sinceActives = new Date(Date.now() - 29 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
     const viewsP = sb.from('event_views').select('event_id').limit(20000);
-    const ratingsP = sb.from('party_ratings').select('event_name, event_date, rating, comment, created_at').order('created_at', { ascending: false }).limit(1000);
+    const ratingsP = sb.from('party_ratings').select('user_id, event_name, event_date, rating, comment, would_return, created_at').order('created_at', { ascending: false }).limit(1000);
     const activesP = sb.from('daily_actives').select('day, user_id').gte('day', sinceActives).limit(50000);
     const [members, subs, reqs, lists, events, allReqs, referred] = await Promise.all([
       sb.from('profiles').select('user_id', { count: 'exact', head: true }),
@@ -31,6 +31,7 @@ module.exports = async function handler(req, res) {
 
     // New accounts (auth admin API: newest first, enough for "today / 7 days").
     let signupsToday = 0, signupsWeek = 0, accountsTotal = 0, accountsMonth = 0;
+    const nameBy = {};
     const ams = function (iso) { return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }); };
     const days14 = [];
     for (let i = 13; i >= 0; i--) days14.push({ date: ams(Date.now() - i * 864e5), n: 0 });
@@ -41,6 +42,7 @@ module.exports = async function handler(req, res) {
         const users = (data && data.users) || [];
         users.forEach(function (u) {
           accountsTotal++;
+          { const m = u.user_metadata || {}; nameBy[u.id] = [m.first_name, m.last_name].filter(Boolean).join(' ') || u.email || 'Member'; }
           if (u.created_at >= dayStart) signupsToday++;
           if (u.created_at >= weekStart) signupsWeek++;
           const d = ams(u.created_at);
@@ -111,11 +113,12 @@ module.exports = async function handler(req, res) {
       const by = {};
       (rt || []).forEach(function (r) {
         const k = r.event_name + '|' + r.event_date;
-        const o = by[k] || (by[k] = { name: r.event_name, date: r.event_date, n: 0, sum: 0, comments: [] });
+        const o = by[k] || (by[k] = { name: r.event_name, date: r.event_date, n: 0, sum: 0, comments: [], people: [] });
         o.n++; o.sum += r.rating;
+        o.people.push({ who: nameBy[r.user_id] || 'Member', rating: r.rating, again: r.would_return || '', text: r.comment || '', at: r.created_at });
         if (r.comment && o.comments.length < 5) o.comments.push({ rating: r.rating, text: r.comment });
       });
-      ratings = Object.keys(by).map(function (k) { const o = by[k]; return { name: o.name, date: o.date, count: o.n, avg: Math.round(o.sum / o.n * 10) / 10, comments: o.comments }; })
+      ratings = Object.keys(by).map(function (k) { const o = by[k]; return { name: o.name, date: o.date, count: o.n, avg: Math.round(o.sum / o.n * 10) / 10, comments: o.comments, people: o.people }; })
         .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 20);
     } catch (e) { ratings = []; }
 
