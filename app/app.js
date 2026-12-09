@@ -837,6 +837,7 @@ const EVENTS = [
     name: "Kayente",
     date: "2027-01-29",
     venue: "Bird · Rotterdam",
+    clip: { mp4: "events/kayente-2027-01-29.mp4", poster: "events/kayente-2027-01-29-poster.jpg" },
     description: "Kayente at Bird Rotterdam. Tropical vibes and global rhythms. Line-up coming soon.",
     guestlistStatus: "none",
     badgeLabel: "Discount Tickets Coming Soon",
