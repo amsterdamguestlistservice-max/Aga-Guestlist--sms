@@ -1412,6 +1412,10 @@ function renderEventList(){
 
   revealCardsOnScroll();
   setTimeout(refreshCardBadges, 0);
+  list.querySelectorAll('.event-card').forEach(function(c){
+    const im = c.querySelector('img'); const ok = function(){ c.classList.add('is-img-ready'); };
+    if(!im || im.complete) ok(); else { im.addEventListener('load', ok, { once:true }); im.addEventListener('error', ok, { once:true }); }
+  });
   loadLiveGuestlists();
   // Keep the chosen filter (club / genre / For you) after a re-render.
   const vf = document.getElementById('venueFilter');
@@ -1835,6 +1839,7 @@ async function shareEvent(ev){
   window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + shareUrl), '_blank', 'noopener');
 }
 
+const SND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>', SND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 function openEventSheet(ev){
   if(typeof AppSound !== 'undefined') AppSound.play('open');
   const heroClip = document.querySelector('#featuredHero video');
@@ -1846,9 +1851,9 @@ function openEventSheet(ev){
     sheetMedia.classList.add('has-clip', 'is-loaded');
     sheetMedia.innerHTML = '<video class="sheet__clip" src="' + ev.clip.mp4 + '"' + (ev.clip.poster ? ' poster="' + ev.clip.poster + '"' : '') +
       ' autoplay muted loop playsinline preload="metadata"></video>' +
-      '<button type="button" class="sheet__sound" aria-label="Sound on">🔇</button>';
+      '<button type="button" class="sheet__sound" aria-label="Sound on">'+SND_OFF+'</button>';
     const v = sheetMedia.querySelector('video'), btn = sheetMedia.querySelector('.sheet__sound');
-    const toggle = function(e){ if(e) e.stopPropagation(); v.muted = !v.muted; btn.textContent = v.muted ? '🔇' : '🔊'; btn.setAttribute('aria-label', v.muted ? 'Sound on' : 'Sound off'); if(v.paused) v.play().catch(function(){}); };
+    const toggle = function(e){ if(e) e.stopPropagation(); v.muted = !v.muted; btn.innerHTML = v.muted ? SND_OFF : SND_ON; btn.setAttribute('aria-label', v.muted ? 'Sound on' : 'Sound off'); if(v.paused) v.play().catch(function(){}); };
     btn.addEventListener('click', toggle);
     v.addEventListener('click', toggle);
     v.play().catch(function(){});
@@ -2770,6 +2775,7 @@ document.getElementById('glForm').addEventListener('submit', async function(e){
   }
   clearErr('errSubmit');
 
+  (function(){ const fn = (document.getElementById('glFirstName')||{}).value || ''; let pc = document.getElementById('glPass'); if(!pc){ pc = document.createElement('div'); pc.id = 'glPass'; const m = document.getElementById('glSuccessMsg'); m.parentNode.insertBefore(pc, m); } pc.innerHTML = passCardHtml(ev, fn.trim()); })();
   document.getElementById('glSuccessMsg').innerHTML =
     'Your request for <strong>' + ev.name + '</strong> has been submitted. We\'ll review it and update the status in your account.';
   document.getElementById('glForm').style.display = 'none';
@@ -4219,7 +4225,7 @@ async function loadMyRequests(silent){
       .order('created_at', { ascending: false });
 
     if(error){
-      list.innerHTML = '<p class="my-requests__empty">Could not load your requests.</p>';
+      list.innerHTML = '<p class="my-requests__empty">We couldn\'t load your requests.<br>Check your connection and pull to refresh.</p>';
       return;
     }
     if(!data || data.length === 0){
@@ -4301,7 +4307,7 @@ async function loadMyRequests(silent){
     }
   } catch(err){
     console.warn('Could not load requests.', err);
-    list.innerHTML = '<p class="my-requests__empty">Could not load your requests.</p>';
+    list.innerHTML = '<p class="my-requests__empty">We couldn\'t load your requests.<br>Check your connection and pull to refresh.</p>';
   }
 }
 
@@ -5140,7 +5146,7 @@ async function tryQuickRequest(ev){
     }
     AppSound.play('success');
     body.innerHTML = head +
-      '<div class="quick-sheet__done"><div class="gl-success__mark">✓</div>' +
+      '<div class="quick-sheet__done">' + passCardHtml(ev, (d && d.first_name) || '') +
       '<p class="quick-sheet__note">Request sent. We’ll review it and let you know as soon as you’re on the list.</p></div>' +
       pushAskHtml() +
       '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="quickShare">Share to your story</button><button type="button" class="btn" id="quickDone">Done</button></div>';
@@ -5484,6 +5490,20 @@ function showPointsToast(n){
   AppSound.play('success');
   requestAnimationFrame(function(){ t.classList.add('is-in'); });
   setTimeout(function(){ t.classList.remove('is-in'); setTimeout(function(){ t.remove(); }, 600); }, 2600);
+}
+
+
+// Pass-style confirmation after a guestlist request.
+function passCardHtml(ev, name){
+  const esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  const venue = (typeof eventVenueName === 'function' ? eventVenueName(ev) : ev.venue) || '';
+  return '<div class="ags-pass"><div class="ags-pass__brand">Amsterdam Guestlist Service</div>' +
+    '<div class="ags-pass__event">' + esc(ev.name) + '</div>' +
+    '<div class="ags-pass__meta">' + esc(formatDate(ev.date)) + (venue ? ' · ' + esc(venue) : '') + '</div>' +
+    '<hr class="ags-pass__rule"><div class="ags-pass__row">' +
+    '<div><div class="ags-pass__lbl">Guest</div><div class="ags-pass__val">' + esc(name || 'You') + '</div></div>' +
+    '<div style="text-align:right"><div class="ags-pass__lbl">Status</div><div class="ags-pass__val ags-pass__val--gold">In review</div></div>' +
+    '</div></div>';
 }
 
 // "Share to your story" on the form success screen.

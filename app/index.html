@@ -1853,6 +1853,49 @@ body{ background:#030302; }
 .event-card:active .event-card__media{ transform:scale(.995); transition:transform .15s var(--ease); }
 .btn:active, .event-card__cta:active, .app-tabbar button:active{ transform:scale(.97); }
 @media (prefers-reduced-motion: reduce){ .event-card{ animation:none; } .btn:active, .event-card__cta:active, .app-tabbar button:active{ transform:none; } }
+
+/* ===== LOOK 2026 · round 2: sheet, forms, skeletons, pass, empty states ===== */
+.sheet{ border-radius:22px 22px 0 0; border-top:1px solid rgba(233,209,139,.28); box-shadow:0 -24px 60px rgba(0,0,0,.6); }
+.sheet__handle{ background:rgba(233,209,139,.35); }
+.sheet__media{ position:relative; }
+.sheet__media::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:90px; background:linear-gradient(to bottom, rgba(10,10,10,0), var(--charcoal)); pointer-events:none; z-index:1; }
+.sheet__sound{ display:flex; align-items:center; justify-content:center; padding:0; color:var(--gold-light); z-index:3; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+.sheet__sound svg{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.sheet__body{ padding-top:6px; }
+.sheet__name{ letter-spacing:-.01em; }
+.sheet__date{ letter-spacing:.16em; }
+.sheet__actions .btn--solid{ box-shadow:0 10px 30px rgba(201,162,74,.28); }
+input, select, textarea{ border-radius:10px; }
+input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold) !important; box-shadow:0 0 0 3px rgba(201,162,74,.16); }
+.field label{ letter-spacing:.14em; }
+.btn{ border-radius:10px; }
+/* skeleton: calm gold shimmer while flyers load */
+@keyframes agsShimmer{ 0%{ background-position:-200% 0 } 100%{ background-position:200% 0 } }
+.event-card:not(.is-img-ready){ background-image:linear-gradient(100deg, #0d0d0d 30%, #1a160b 50%, #0d0d0d 70%); background-size:200% 100%; animation:agsShimmer 1.8s linear infinite; }
+.event-card.is-img-ready{ animation:none; }
+.feed-empty, .feed:empty::before{ color:var(--muted); }
+.feed-loading{ height:100%; display:flex; align-items:center; justify-content:center; }
+.feed-loading::before{ content:""; width:34px; height:34px; border-radius:50%; border:1px solid rgba(233,209,139,.25); border-top-color:var(--gold); animation:agsSpin 1s linear infinite; }
+@keyframes agsSpin{ to{ transform:rotate(360deg) } }
+@media (prefers-reduced-motion: reduce){ .event-card:not(.is-img-ready), .feed-loading::before{ animation:none } }
+/* pass card after a guestlist request */
+.ags-pass{ position:relative; margin:4px auto 22px; max-width:340px; padding:22px 22px 18px; text-align:left; border-radius:18px; border:1px solid rgba(233,209,139,.45); background:radial-gradient(120% 90% at 100% 0%, rgba(201,162,74,.22), rgba(0,0,0,0) 60%), linear-gradient(160deg,#17130a,#0a0a0a); box-shadow:0 18px 50px rgba(0,0,0,.55); overflow:hidden; }
+.ags-pass::before,.ags-pass::after{ content:""; position:absolute; top:62%; width:18px; height:18px; border-radius:50%; background:var(--charcoal); border:1px solid rgba(233,209,139,.45); }
+.ags-pass::before{ left:-10px; } .ags-pass::after{ right:-10px; }
+.ags-pass__brand{ font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); }
+.ags-pass__event{ font-family:var(--serif); font-size:27px; line-height:1.1; margin:10px 0 4px; color:#fff; }
+.ags-pass__meta{ font-size:12.5px; color:var(--muted); }
+.ags-pass__rule{ border:none; border-top:1px dashed rgba(233,209,139,.35); margin:18px 0 12px; }
+.ags-pass__row{ display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
+.ags-pass__lbl{ font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.ags-pass__val{ font-size:15px; color:#fff; font-weight:600; }
+.ags-pass__val--gold{ color:var(--gold-light); }
+/* empty + error states */
+.my-requests__empty, .salon-empty, .inbox__empty{ border:1px dashed rgba(233,209,139,.25); border-radius:14px; background:rgba(255,255,255,.02); }
+.my-requests__empty::before, .salon-empty::before{ content:"✦"; display:block; color:var(--gold); font-size:15px; margin-bottom:8px; opacity:.8; }
+.ags-empty{ text-align:center; padding:34px 18px; color:var(--muted); font-size:13.5px; line-height:1.6; border:1px dashed rgba(233,209,139,.25); border-radius:14px; background:rgba(255,255,255,.02); }
+.ags-empty strong{ display:block; font-family:var(--serif); font-size:20px; font-weight:500; color:#fff; margin-bottom:6px; }
+.ags-empty button{ margin-top:14px; }
 </style>
 </head>
 <body class="is-gated">
