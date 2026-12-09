@@ -1919,6 +1919,10 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
 .about-link span:nth-of-type(1){ flex:1; display:flex; flex-direction:column; }
 .about-link strong{ font-size:14px; font-weight:600; }
 .about-link small{ font-size:12px; color:var(--muted); margin-top:2px; }
+.about-clubs{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px 8px; margin-top:16px; }
+.about-clubs div{ display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
+.about-clubs img{ width:64px; height:64px; border-radius:50%; object-fit:cover; border:1px solid rgba(233,209,139,.4); background:#000; }
+.about-clubs span{ font-size:11.5px; color:var(--muted); line-height:1.3; }
 </style>
 </head>
 <body class="is-gated">
@@ -2405,7 +2409,14 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
       </div>
       <div class="about-card">
         <h3>Where you can go</h3>
-        <p>Parties at venues like Chin Chin Club, Oliva and Jimmy Woo, with guestlist, discounted tickets and tables.</p>
+        <p>Parties at these Amsterdam venues, with guestlist, discounted tickets and tables.</p>
+        <div class="about-clubs">
+          <div><img src="clubs/jimmywoo.jpg" alt="Jimmy Woo" width="64" height="64" loading="lazy" decoding="async"><span>Jimmy Woo</span></div>
+          <div><img src="clubs/chinchin.jpg" alt="Chin Chin Club" width="64" height="64" loading="lazy" decoding="async"><span>Chin Chin Club</span></div>
+          <div><img src="clubs/oliva.jpg" alt="Oliva" width="64" height="64" loading="lazy" decoding="async"><span>Oliva</span></div>
+          <div><img src="clubs/mewe.jpg" alt="MEWE" width="64" height="64" loading="lazy" decoding="async"><span>MEWE</span></div>
+          <div><img src="clubs/supperclub.jpg" alt="Supperclub" width="64" height="64" loading="lazy" decoding="async"><span>Supperclub</span></div>
+        </div>
       </div>
       <a class="btn btn--solid" style="width:100%;margin-top:6px;" href="https://wa.me/31644948562?text=Hi%2C%20I%20have%20a%20question%20about%20Amsterdam%20Guestlist%20Service." target="_blank" rel="noopener">Message us on WhatsApp</a>
       <a class="btn" style="width:100%;margin-top:10px;" href="https://www.instagram.com/amsterdam_guestlist_service/" target="_blank" rel="noopener">See us on Instagram</a>
