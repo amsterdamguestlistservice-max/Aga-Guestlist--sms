@@ -838,10 +838,10 @@ const EVENTS = [
     date: "2027-01-29",
     venue: "Bird · Rotterdam",
     description: "Kayente at Bird Rotterdam. Tropical vibes and global rhythms. Line-up coming soon.",
-    guestlistStatus: "soon",
+    guestlistStatus: "none",
+    badgeLabel: "Discount Tickets Coming Soon",
     ticketUrl: "#",
-    guestlistUrl: "#guestlist",
-    flyerPending: true, // add the flyer when it's in
+    flyerPending: true, // add the flyer when it's in; set the ticket link when it's in
     featured: false,
     countdownEnabled: false
   },
