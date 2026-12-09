@@ -1233,7 +1233,7 @@ function switchTab(name){
   document.querySelectorAll('.tab-panel').forEach(function(el){
     el.classList.toggle('is-active', el.id === 'tab-' + name);
   });
-  const tabName = name === 'contact' ? 'account' : name; // Contact lives under Account
+  const tabName = (name === 'contact' || name === 'about') ? 'account' : name; // Contact lives under Account
   document.querySelectorAll('.app-tabbar button').forEach(function(btn){
     btn.classList.toggle('is-active', btn.dataset.tab === tabName);
   });
@@ -5247,6 +5247,13 @@ var AppSound = (function(){
   paint();
 })();
 
+// About AGS: founder, how it works, trust notes. Reachable signed out and signed in.
+(function(){
+  let from = 'account';
+  document.querySelectorAll('[data-open-about]').forEach(function(b){ b.addEventListener('click', function(){ switchTab('about'); }); });
+  const back = document.getElementById('aboutBackBtn');
+  if(back) back.addEventListener('click', function(){ switchTab('account'); });
+})();
 // Contact now lives under Account (four tabs instead of five).
 (function(){
   const open = document.getElementById('openContactBtn');

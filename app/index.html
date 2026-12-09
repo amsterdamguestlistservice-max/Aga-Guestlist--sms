@@ -1896,6 +1896,29 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
 .ags-empty{ text-align:center; padding:34px 18px; color:var(--muted); font-size:13.5px; line-height:1.6; border:1px dashed rgba(233,209,139,.25); border-radius:14px; background:rgba(255,255,255,.02); }
 .ags-empty strong{ display:block; font-family:var(--serif); font-size:20px; font-weight:500; color:#fff; margin-bottom:6px; }
 .ags-empty button{ margin-top:14px; }
+
+/* ===== About AGS ===== */
+.about-wrap{ padding:4px 20px 120px; display:flex; flex-direction:column; gap:14px; }
+.about-founder{ display:flex; align-items:center; gap:16px; }
+.about-founder img{ width:84px; height:84px; border-radius:50%; object-fit:cover; border:1px solid rgba(233,209,139,.55); box-shadow:0 0 0 4px rgba(201,162,74,.1); }
+.about-founder h3{ font-family:var(--serif); font-size:28px; font-weight:500; margin:0; }
+.about-founder span{ font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+.about-quote{ font-size:14.5px; line-height:1.65; color:var(--white); margin:0; padding-left:14px; border-left:2px solid var(--gold); }
+.about-card{ padding:18px; border:1px solid rgba(233,209,139,.22); border-radius:16px; background:linear-gradient(160deg,#14110a,#0a0a0a); }
+.about-card h3{ font-family:var(--serif); font-size:21px; font-weight:500; margin:0 0 10px; }
+.about-card p{ font-size:13.5px; line-height:1.6; color:var(--muted); margin:0; }
+.about-steps{ list-style:none; counter-reset:s; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+.about-steps li{ counter-increment:s; position:relative; padding-left:38px; font-size:13.5px; line-height:1.55; color:var(--muted); }
+.about-steps li::before{ content:counter(s); position:absolute; left:0; top:0; width:26px; height:26px; border-radius:50%; border:1px solid var(--gold); color:var(--gold-light); display:flex; align-items:center; justify-content:center; font-size:12px; }
+.about-steps strong{ color:#fff; }
+.about-list{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px; }
+.about-list li{ position:relative; padding-left:20px; font-size:13.5px; line-height:1.55; color:var(--muted); }
+.about-list li::before{ content:"✦"; position:absolute; left:0; color:var(--gold); font-size:11px; top:3px; }
+.about-link{ display:flex; align-items:center; gap:12px; width:100%; margin:18px 0 0; padding:12px 14px; text-align:left; background:rgba(201,162,74,.06); border:1px solid rgba(233,209,139,.28); border-radius:14px; color:#fff; font:inherit; cursor:pointer; }
+.about-link img{ width:40px; height:40px; border-radius:50%; object-fit:cover; border:1px solid rgba(233,209,139,.5); }
+.about-link span:nth-of-type(1){ flex:1; display:flex; flex-direction:column; }
+.about-link strong{ font-size:14px; font-weight:600; }
+.about-link small{ font-size:12px; color:var(--muted); margin-top:2px; }
 </style>
 </head>
 <body class="is-gated">
@@ -2253,6 +2276,7 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
         <button type="submit" class="btn btn--solid" style="width:100%;">Create Account</button>
         <p class="legal-note">By creating an account you agree to our <a href="https://www.amsterdamguestlistservice.website/terms" target="_blank" rel="noopener">Terms</a> and <a href="https://www.amsterdamguestlistservice.website/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
       </form>
+      <button type="button" class="about-link" data-open-about><img src="about-keurten.jpg" alt="" width="40" height="40" decoding="async"><span><strong>Who is behind AGS?</strong><small>How it works, and what happens with your details</small></span><span aria-hidden="true">→</span></button>
     </div>
 
     <!-- Signed in: my requests -->
@@ -2310,6 +2334,7 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
         </div>
       </div>
 
+      <button type="button" class="account-link" data-open-about><span>About AGS &amp; how it works</span><span aria-hidden="true">→</span></button>
       <button type="button" class="account-link" id="openContactBtn"><span>Tables, Inner Circle &amp; contact</span><span aria-hidden="true">→</span></button>
       <button type="button" class="account-link" id="openSafeBtn"><span>🛡️ Safe night</span><span aria-hidden="true">→</span></button>
       <button type="button" class="sound-toggle" id="soundToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">♪</span><span id="soundToggleLabel">App sounds: On</span></button>
@@ -2346,6 +2371,47 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
   </section>
 
   <!-- CONTACT TAB -->
+  <section class="tab-panel" id="tab-about">
+    <div class="section-head">
+      <button type="button" class="back-link" id="aboutBackBtn">← Back</button>
+      <h1>About AGS</h1>
+      <p>Guestlists and discounted tickets for Amsterdam nights.</p>
+    </div>
+    <div class="about-wrap">
+      <div class="about-founder">
+        <img src="about-keurten.jpg" alt="Keurten, founder of Amsterdam Guestlist Service" width="84" height="84" decoding="async">
+        <div>
+          <h3>Keurten</h3>
+          <span>Founder · Amsterdam Guestlist Service</span>
+        </div>
+      </div>
+      <p class="about-quote">I started AGS to make getting on a guestlist simple and transparent, so you always know who you are dealing with. Every request is reviewed by us personally. Questions? Message me directly.</p>
+      <div class="about-card">
+        <h3>How it works</h3>
+        <ol class="about-steps">
+          <li><strong>Request.</strong> Pick a night and send your name. It takes under a minute.</li>
+          <li><strong>We review.</strong> Every request is personally reviewed by AGS.</li>
+          <li><strong>You are on the list.</strong> Your name goes on the door list of the party. Show your ID at the door.</li>
+        </ol>
+      </div>
+      <div class="about-card">
+        <h3>Good to know</h3>
+        <ul class="about-list">
+          <li>Requesting a spot on the guestlist is free. For discounted tickets you pay the organiser, never us in the app.</li>
+          <li>Your details are only used to put you on the list of the party you request. We never sell them.</li>
+          <li>You can reach a real person any time on WhatsApp.</li>
+          <li>The app is also in the Apple App Store.</li>
+        </ul>
+      </div>
+      <div class="about-card">
+        <h3>Where you can go</h3>
+        <p>Parties at venues like Chin Chin Club, Oliva and Jimmy Woo, with guestlist, discounted tickets and tables.</p>
+      </div>
+      <a class="btn btn--solid" style="width:100%;margin-top:6px;" href="https://wa.me/31644948562?text=Hi%2C%20I%20have%20a%20question%20about%20Amsterdam%20Guestlist%20Service." target="_blank" rel="noopener">Message us on WhatsApp</a>
+      <a class="btn" style="width:100%;margin-top:10px;" href="https://www.instagram.com/amsterdam_guestlist_service/" target="_blank" rel="noopener">See us on Instagram</a>
+    </div>
+  </section>
+
   <section class="tab-panel" id="tab-contact">
     <div class="section-head">
       <button type="button" class="back-link" id="contactBackBtn">← Account</button>
