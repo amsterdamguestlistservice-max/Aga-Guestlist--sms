@@ -698,6 +698,7 @@ const EVENTS = [
     description: "WOPAF presents Zoet & Taai, American Prom Edition, on New Year’s Eve at Studio’s Aalsmeer. 23:00 till 06:00. Dresscode: suit & tie | elegant dress. Discount tickets via AGS.",
     guestlistStatus: "none", // tickets only
     ticketUrl: "https://shop.celebratix.io/?c=39ub5",
+    ticketButtonLabel: "Buy Discount Tickets",
     badgeLabel: "NYE · Discount Tickets",
     guestlistUrl: "#guestlist",
     featured: false,
