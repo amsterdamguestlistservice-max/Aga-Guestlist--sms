@@ -451,6 +451,7 @@ const EVENTS = [
     ageOkWaitlist: true,
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     featured: false,
     countdownEnabled: false
@@ -465,6 +466,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -480,6 +482,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -495,6 +498,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -510,6 +514,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -525,6 +530,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -540,6 +546,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -555,6 +562,7 @@ const EVENTS = [
     description: "An intimate late-night set in one of Amsterdam's most exclusive rooms.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
+    ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
     flyerPending: true, // show the "line-up coming soon" card until the flyer is in
     featured: false,
@@ -679,6 +687,7 @@ const EVENTS = [
     description: "Behind Closed Doors New Year’s Eve Nº27 at Jimmy Woo. 21:00 till 05:00. Discounted tickets through AGS.",
     guestlistStatus: "none", // NYE = tickets only
     ticketUrl: "https://shop.celebratix.io/?t=36fcxh",
+    ticketButtonLabel: "Buy Discount Tickets",
     badgeLabel: "NYE · Discount Tickets",
     discount: true,
     guestlistUrl: "#guestlist",
