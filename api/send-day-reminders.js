@@ -115,48 +115,52 @@ async function sendStillThinking(supabase, opts) {
   return { date: tomorrow, candidates: todo.length, pushed: pushed };
 }
 
-// Afternoon after a party: "How was <party>? Rate your night" to guests who
-// were approved for it (once per request; skipped if they already rated).
+// The day after a party at 12:00 (Amsterdam): "How was <party>? Rate your night"
+// to guests who were approved for it (once per request; skipped if they already
+// rated). The day after that: one reminder for those who still have not rated.
 async function sendRatePushes(supabase, opts) {
   const now = new Date();
   const hour = Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }));
+  // From 12:00 on (the cron runs at 12:00 Amsterdam; later runs only catch up and
+  // never double-send because every request is marked once it was asked).
   if ((hour < 12 || hour >= 18) && !(opts && opts.force)) return { skipped: 'not_afternoon' };
-  // Monday: first ask. Tuesday: one reminder for people who still haven't rated.
-  const weekday = now.toLocaleDateString('en-GB', { timeZone: 'Europe/Amsterdam', weekday: 'short' });
-  const isMonday = weekday === 'Mon', isTuesday = weekday === 'Tue';
-  if (!isMonday && !isTuesday && !(opts && opts.force)) return { skipped: 'not_monday_or_tuesday' };
   const ams = function (daysAgo) { return new Date(now.getTime() - daysAgo * 24 * 3600 * 1000).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' }); };
-  const reminder = isTuesday && !isMonday;
-  const from = ams(reminder ? 9 : 8), to = ams(reminder ? 2 : 1);
-  let q = supabase.from('guestlist_requests')
-    .select('id, user_id, event_name, event_date')
+  const yesterday = ams(1), twoDaysAgo = ams(2);
+  const from = twoDaysAgo, to = yesterday;
+  const { data: allRows, error } = await supabase.from('guestlist_requests')
+    .select('id, user_id, event_name, event_date, rate_push_sent_at, rate_push2_sent_at')
     .eq('status', 'Approved')
     .gte('event_date', from).lte('event_date', to);
-  q = reminder ? q.not('rate_push_sent_at', 'is', null).is('rate_push2_sent_at', null) : q.is('rate_push_sent_at', null);
-  const { data: rows, error } = await q;
   if (error) return { error: error.message };
+  // First ask: parties of yesterday. Reminder: parties of two days ago that were asked but not yet reminded.
+  const firstRows = (allRows || []).filter(function (r) { return r.event_date === yesterday && !r.rate_push_sent_at; });
+  const remindRows = (allRows || []).filter(function (r) { return r.event_date === twoDaysAgo && r.rate_push_sent_at && !r.rate_push2_sent_at; });
   const { data: rated } = await supabase.from('party_ratings').select('user_id, event_name, event_date').gte('event_date', from).lte('event_date', to);
   const done = new Set((rated || []).map(function (x) { return x.user_id + '|' + x.event_name + '|' + x.event_date; }));
-  const seen = new Set();
-  const todo = (rows || []).filter(function (r) {
-    const k = r.user_id + '|' + r.event_name + '|' + r.event_date;
-    if (!r.user_id || done.has(k) || seen.has(k)) return false;
-    seen.add(k); return true;
-  });
-  if (opts && opts.dryRun) return { mode: reminder ? 'tuesday_reminder' : 'monday', from: from, to: to, wouldPush: todo.length };
-  const text = reminder
-    ? function (r) { return { title: 'Still time to rate ' + r.event_name + ' ⭐', body: 'Rate in 5 seconds and get +10 points.' }; }
-    : function (r) { return { title: 'How was ' + r.event_name + '? ⭐⭐⭐⭐⭐', body: 'Rate your night in 5 seconds and get +10 points.' }; };
+  const pick = function (rows) {
+    const seen = new Set();
+    return rows.filter(function (r) {
+      const k = r.user_id + '|' + r.event_name + '|' + r.event_date;
+      if (!r.user_id || done.has(k) || seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+  };
+  const todoFirst = pick(firstRows), todoRemind = pick(remindRows);
+  if (opts && opts.dryRun) return { yesterday: yesterday, wouldAsk: todoFirst.length, wouldRemind: todoRemind.length };
   let pushed = 0;
-  for (const r of todo) {
-    if (await pushReminder(supabase, r, text(r), './index.html?rate=1')) pushed++;
+  for (const r of todoFirst) {
+    if (await pushReminder(supabase, r, { title: 'How was ' + r.event_name + '? ⭐⭐⭐⭐⭐', body: 'Rate your night in 5 seconds and get +10 points.' }, './index.html?rate=1')) pushed++;
+  }
+  for (const r of todoRemind) {
+    if (await pushReminder(supabase, r, { title: 'Still time to rate ' + r.event_name + ' ⭐', body: 'Rate in 5 seconds and get +10 points.' }, './index.html?rate=1')) pushed++;
   }
   // Mark every request of this batch (also when already rated) so nobody is asked twice.
-  const ids = (rows || []).map(function (r) { return r.id; });
-  if (ids.length) await supabase.from('guestlist_requests').update(reminder ? { rate_push2_sent_at: new Date().toISOString() } : { rate_push_sent_at: new Date().toISOString() }).in('id', ids);
-  return { mode: reminder ? 'tuesday_reminder' : 'monday', requests: (rows || []).length, pushed: pushed };
+  const firstIds = firstRows.map(function (r) { return r.id; });
+  const remindIds = remindRows.map(function (r) { return r.id; });
+  if (firstIds.length) await supabase.from('guestlist_requests').update({ rate_push_sent_at: new Date().toISOString() }).in('id', firstIds);
+  if (remindIds.length) await supabase.from('guestlist_requests').update({ rate_push2_sent_at: new Date().toISOString() }).in('id', remindIds);
+  return { asked: todoFirst.length, reminded: todoRemind.length, pushed: pushed };
 }
-
 
 // Evening run (Amsterdam 19:00 or later): guests approved for tonight who have
 // not confirmed yet get one more nudge. Confirming is one tap; releasing frees
@@ -229,6 +233,12 @@ module.exports = async function handler(req, res) {
     }
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    // Midday cron: only the 'rate your night' pushes, nothing else.
+    if (req.query && req.query.only === 'rate') {
+      const rateOnly = await sendRatePushes(supabase, { dryRun: !!dryRun, force: !!dryRun });
+      res.status(200).json({ ok: true, only: 'rate', dryRun: !!dryRun, ratePushes: rateOnly });
+      return;
+    }
 
     const { data: rows, error } = await supabase
       .from('guestlist_requests')
