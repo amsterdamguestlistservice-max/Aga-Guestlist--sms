@@ -440,6 +440,7 @@ const EVENTS = [
   },
   {
     id: "behind-closed-doors-2026-12-12",
+    listCount: 37, // AGS names on the door list incl. private requests
     name: "Behind Closed Doors",
     date: "2026-12-12",
     time: "23:00",
@@ -731,7 +732,7 @@ const EVENTS = [
   },
   {
     id: "desire-2026-12-12",
-    listCount: 40, // people on the list per the door list (Attendium), shown instead of the app-only count
+    listCount: 70, // people on the list per the door list (Attendium), shown instead of the app-only count
     name: "Desire",
     date: "2026-12-12",
     time: "23:00",
