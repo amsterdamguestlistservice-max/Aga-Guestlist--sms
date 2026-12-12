@@ -1220,6 +1220,8 @@ function forYouScore(ev){
   return score;
 }
 function isForYou(ev){ return forYouScore(ev) >= 3; }
+// New Year's Eve parties: the night of 31 Dec (or flagged with nye: true).
+function isNye(ev){ return !!ev && (ev.nye === true || /-12-31$/.test(ev.date || '')); }
 // Social proof (4): real ratings per party and today's interest.
 let PROOF = { ratings: {}, trending: {} };
 async function loadProof(){
@@ -1327,14 +1329,16 @@ function renderVenueFilter(){
   const genres = [];
   getSortedEvents().forEach(function(ev){ eventGenres(ev).forEach(function(g){ if(genres.indexOf(g) === -1) genres.push(g); }); });
   const anyForYou = getSortedEvents().some(isForYou);
+  const anyNye = getSortedEvents().some(isNye);
   const pills = [{ kind:'all', val:'All', label:'All' }]
     .concat(anyForYou ? [{ kind:'foryou', val:'1', label:'✨ For you' }] : [])
+    .concat(anyNye ? [{ kind:'nye', val:'1', label:'🥂 NYE' }] : [])
     .concat(genres.map(function(g){ return { kind:'genre', val:g, label:'♫ ' + g }; }))
     .concat(venues.map(function(v){ return { kind:'venue', val:v, label:v }; }));
   const active = wrap.dataset.active || 'all|All';
   wrap.innerHTML = pills.map(function(p){
     const key = p.kind + '|' + p.val;
-    return '<button type="button" class="venue-filter__pill' + (p.kind === 'genre' ? ' is-genre' : '') + (p.kind === 'foryou' ? ' is-foryou' : '') +
+    return '<button type="button" class="venue-filter__pill' + (p.kind === 'genre' ? ' is-genre' : '') + (p.kind === 'foryou' ? ' is-foryou' : '') + (p.kind === 'nye' ? ' is-nye' : '') +
       (key === active ? ' is-active' : '') + '" data-kind="' + p.kind + '" data-venue="' + p.val + '">' + p.label + '</button>';
   }).join('');
   if(!wrap.querySelector('.is-active')){ wrap.dataset.active = 'all|All'; wrap.querySelector('.venue-filter__pill').classList.add('is-active'); }
@@ -1356,6 +1360,7 @@ function filterEventsByVenue(venueName, kind){
   document.querySelectorAll('#eventList .event-card').forEach(function(card){
     const matches = kind === 'all' ? true
       : kind === 'foryou' ? card.dataset.foryou === '1'
+      : kind === 'nye' ? card.dataset.nye === '1'
       : kind === 'genre' ? (card.dataset.genres || '').split('|').indexOf(venueName) >= 0
       : card.dataset.venue === venueName;
     card.classList.toggle('is-filtered-out', !matches);
@@ -1442,7 +1447,7 @@ function renderEventList(){
     const groupHead = group !== lastGroup ? '<div class="night-head" data-group="' + group + '"><span>' + group + '</span>' + (group === 'Coming up' ? '' : '<em>' + formatDate(ev.date) + '</em>') + '</div>' : '';
     lastGroup = group;
     return groupHead + (
-      '<article class="event-card' + (featured ? ' is-featured' : '') + '" data-index="' + i + '" data-event-id="' + (ev.id || '') + '" data-venue="' + eventVenueName(ev) + '" data-genres="' + eventGenres(ev).join('|') + '" data-foryou="' + (isForYou(ev) ? '1' : '') + '">' + nextUp +
+      '<article class="event-card' + (featured ? ' is-featured' : '') + '" data-index="' + i + '" data-event-id="' + (ev.id || '') + '" data-venue="' + eventVenueName(ev) + '" data-genres="' + eventGenres(ev).join('|') + '" data-foryou="' + (isForYou(ev) ? '1' : '') + '" data-nye="' + (isNye(ev) ? '1' : '') + '">' + nextUp +
         '<div class="event-card__media"' + flyerStyle(ev) + '>' + mediaContent + '</div>' +
         '<div class="event-card__body">' +
           '<div class="event-card__meta"><div class="event-card__date">' + formatDate(ev.date) + '</div>' + guestlistBadge(ev.guestlistStatus, ev.badgeLabel) + '</div>' +
