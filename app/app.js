@@ -1254,27 +1254,31 @@ let CITY = 'Amsterdam';
 try{ CITY = localStorage.getItem('ags_city') || 'Amsterdam'; } catch(e){}
 function otherCityEvents(){ return EVENTS.some(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && eventCity(ev) !== 'Amsterdam'; }); }
 if(!otherCityEvents()) CITY = 'Amsterdam';
+function cityLabel(){ return CITY === 'NYE' ? 'New Year’s Eve' : CITY; }
+function inCurrentCity(ev){ return CITY === 'NYE' ? isNye(ev) : eventCity(ev) === CITY; }
 function renderCityToggle(){
   const el = document.getElementById('cityToggle');
   if(!el) return;
   const cities = ['Amsterdam'];
   EVENTS.forEach(function(ev){ if(!isPastEvent(ev) && eventVisible(ev) && cities.indexOf(eventCity(ev)) < 0) cities.push(eventCity(ev)); });
+  if(EVENTS.some(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && isNye(ev); })) cities.push('NYE'); // New Year's Eve tab: the NYE parties of every city
   if(cities.length < 2){ el.hidden = true; return; }
+  if(CITY === 'NYE' && cities.indexOf('NYE') < 0) CITY = 'Amsterdam';
   el.hidden = false;
-  const eb0 = document.getElementById('eventsEyebrow'); if(eb0) eb0.textContent = CITY + ' · After Dark';
-  el.innerHTML = cities.map(function(c){ return '<button type="button" class="city-toggle__btn' + (c === CITY ? ' is-active' : '') + '" data-city="' + c + '">' + c + '</button>'; }).join('');
+  const eb0 = document.getElementById('eventsEyebrow'); if(eb0) eb0.textContent = cityLabel() + ' · After Dark';
+  el.innerHTML = cities.map(function(c){ return '<button type="button" class="city-toggle__btn' + (c === CITY ? ' is-active' : '') + '" data-city="' + c + '">' + (c === 'NYE' ? '🥂 NYE' : c) + '</button>'; }).join('');
   el.querySelectorAll('.city-toggle__btn').forEach(function(b){
     b.addEventListener('click', function(){
       CITY = b.dataset.city;
-      try{ localStorage.setItem('ags_city', CITY); } catch(e){}
+      try{ if(CITY !== 'NYE') localStorage.setItem('ags_city', CITY); } catch(e){}
       const vf = document.getElementById('venueFilter'); if(vf) vf.dataset.active = 'all|All';
-      const eb = document.getElementById('eventsEyebrow'); if(eb) eb.textContent = CITY + ' · After Dark';
+      const eb = document.getElementById('eventsEyebrow'); if(eb) eb.textContent = cityLabel() + ' · After Dark';
       renderCityToggle(); renderEventList(); try{ renderVenueFilter(); } catch(e){}
     });
   });
 }
 function getSortedEvents(){
-  return EVENTS.filter(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && eventCity(ev) === CITY; }).sort(function(a, b){
+  return EVENTS.filter(function(ev){ return !isPastEvent(ev) && eventVisible(ev) && inCurrentCity(ev); }).sort(function(a, b){
     return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00')); // no time yet: sort by date
   });
 }
@@ -1432,9 +1436,10 @@ function updateEventsHeadline(){
     try{ if(sub) sub.innerHTML = personalSubline(); } catch(e){}
     return;
   }
-  if(sub) sub.textContent = CITY + ' nightlife, curated.';
+  if(sub) sub.textContent = CITY === 'NYE' ? 'New Year’s Eve parties, curated.' : CITY + ' nightlife, curated.';
   const first = getSortedEvents()[0];
   if(!h || !first) return;
+  if(CITY === 'NYE'){ h.textContent = 'New Year’s Eve'; return; }
   const label = nightGroupLabel(first.date);
   h.textContent = label === 'Tonight' ? 'Tonight in ' + CITY
     : label === 'Coming up' ? 'Upcoming in ' + CITY : 'This week in ' + CITY;
@@ -2374,7 +2379,7 @@ function storyEnded(ev){
 // Parties whose night is not over yet, soonest first (used by the stories and the feed).
 function nightEvents(){
   return EVENTS.filter(function(ev){
-    return eventVisible(ev) && eventCity(ev) === CITY && !storyEnded(ev) && !(ev.flyerPending && isPastEvent(ev)) && storyItems(ev).length;
+    return eventVisible(ev) && inCurrentCity(ev) && !storyEnded(ev) && !(ev.flyerPending && isPastEvent(ev)) && storyItems(ev).length;
   }).sort(function(a, b){
     return new Date(a.date + 'T' + (a.time || '22:00')) - new Date(b.date + 'T' + (b.time || '22:00'));
   });
