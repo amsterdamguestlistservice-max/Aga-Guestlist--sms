@@ -1288,6 +1288,13 @@ function getPastEvents(){
    TAB NAVIGATION
    ================================================================ */
 function switchTab(name){
+  if(document.body.classList.contains('is-guest') && typeof currentUser !== 'undefined' && !currentUser && !(name === 'events' || name === 'account')){
+    // Not logged in: opening this part needs an account. The party they
+    // were looking at (if any) is remembered by rememberEventAndLogin.
+    document.body.classList.remove('is-guest');
+    lockAppBehindGate();
+    return;
+  }
   document.querySelectorAll('.tab-panel').forEach(function(el){
     el.classList.toggle('is-active', el.id === 'tab-' + name);
   });
@@ -1999,6 +2006,12 @@ function openEventSheet(ev){
 }
 // Straight to the guestlist for one party (event sheet button, featured video).
 async function startGuestlistFor(ev, fromSheet){
+  if(typeof currentUser !== 'undefined' && !currentUser){
+    // Browsing as a guest: the account is needed now. Remember the party.
+    if(fromSheet) closeEventSheet();
+    rememberEventAndLogin(ev);
+    return;
+  }
   const handled = await tryQuickRequest(ev);
   if(fromSheet) closeEventSheet();
   if(handled){ openQuickSheet(); return; }
@@ -2722,6 +2735,7 @@ function resetGuestlistFormForNext(){
 // bring them straight back to that event afterwards (see showAccountPanel).
 function rememberEventAndLogin(ev){
   pendingGuestlistEvent = ev || null;
+  if(document.body.classList.contains('is-guest')) showAuthPanel();
   switchTab('account');
 }
 function resumePendingGuestlistEvent(){
@@ -3835,12 +3849,13 @@ function clearAuthError(id){
 }
 
 function lockAppBehindGate(){
+  document.body.classList.remove('is-guest');
   document.body.classList.add('is-gated');
   showAuthPanel();
   switchTab('account');
 }
 function unlockAppFromGate(){
-  document.body.classList.remove('is-gated');
+  document.body.classList.remove('is-gated', 'is-guest');
   setTimeout(maybeShowFreeIntro, 300);
   setTimeout(maybeShowWeekIntro, 1500);
   setTimeout(maybeShowHeroIntro, 400);
@@ -4742,9 +4757,20 @@ async function saveRequestToAccount(payload){
     unlockAppFromGate();
     checkNotificationGate();
   } else {
-    lockAppBehindGate();
+    enterGuestMode();
   }
 })();
+
+/* ---- Guest browsing: look at the parties without an account.
+   An account is only asked for when someone wants to request a spot,
+   follow a club, open the inbox etc. (those paths call lockAppBehindGate). ---- */
+function enterGuestMode(){
+  document.body.classList.add('is-guest');
+  document.body.classList.remove('is-gated');
+  try{ showAuthPanel(); } catch(e){}
+  switchTab('events');
+}
+
 
 // "Request another night" on the success screen.
 (function(){

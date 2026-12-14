@@ -109,6 +109,10 @@ body.is-gated .app-tabbar{ display:none; }
 body.tabbar-hidden .app-tabbar{ transform:translateY(calc(100% + 40px)); opacity:0; pointer-events:none; }
 body.is-gated .tab-panel{ display:none !important; }
 body.is-gated #tab-account{ display:block !important; }
+/* Guest browsing: only Events + Account are reachable without a login */
+body.is-guest .app-tabbar button[data-tab="feed"],
+body.is-guest .app-tabbar button[data-tab="guestlist"],
+body.is-guest .app-tabbar button[data-tab="backroom"]{ display:none; }
 
 .app-tabbar{
   position:fixed; left:0; right:0; bottom:0; z-index:30;
