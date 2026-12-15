@@ -5825,15 +5825,15 @@ document.addEventListener('click', function(e){
   const hide = function(){
     if(done) return; done = true;
     // The animation starts with the page, so count from page start: the whole sequence (~1.7s) always plays.
-    const wait = Math.max(0, 1750 - (window.performance && performance.now ? performance.now() : (Date.now() - t0)));
+    const wait = Math.max(0, 2700 - (window.performance && performance.now ? performance.now() : (Date.now() - t0)));
     setTimeout(function(){
       sp.classList.add('is-gone'); document.body.classList.add('app-reveal');
       try{ haptic('light'); } catch(e){}
-      setTimeout(function(){ sp.remove(); document.body.classList.remove('app-reveal'); }, 900);
+      setTimeout(function(){ sp.remove(); document.body.classList.remove('app-reveal'); }, 1500);
     }, wait);
   };
   if(document.readyState === 'complete') hide(); else window.addEventListener('load', hide);
-  setTimeout(hide, 2600);
+  setTimeout(hide, 3700);
 })();
 
 // 7. Haptics: native plugin when the iPhone app has it; vibration on Android;
