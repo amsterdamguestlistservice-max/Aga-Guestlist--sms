@@ -1197,6 +1197,57 @@ body{ background:#020202; }
 .app-tabbar button{ font-size:11px; padding:11px 4px 9px; }
 .app-tabbar button svg{ width:24px; height:24px; }
 .account-link{ display:flex; align-items:center; justify-content:space-between; width:100%; margin:16px 0 0; padding:14px 16px; background:rgba(201,162,74,0.06); border:1px solid var(--line); color:var(--white); font-size:12px; letter-spacing:0.1em; text-transform:uppercase; }
+.account-section{ font-family:var(--sans); font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:#cfae5e; margin:26px 2px 10px; }
+.auth-perks{ list-style:none; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 18px; padding:0; }
+.auth-perks li{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:3px; padding:12px 6px; border:1px solid rgba(201,162,74,.28); border-radius:14px; background:rgba(255,255,255,.02); font-size:15px; }
+.auth-perks b{ font-size:11px; letter-spacing:.04em; color:var(--white); font-weight:600; margin-top:3px; }
+.auth-perks small{ font-size:10.5px; color:var(--muted); line-height:1.3; }
+.account-link[hidden]{ display:none; }
+/* premium touches */
+@keyframes card-rise{ from{ opacity:0; transform:perspective(900px) translateY(14px) scale(.97); } to{ opacity:1; transform:perspective(900px) translateY(0) scale(1); } }
+#accountPanel .member-card{ animation:card-rise .7s var(--ease) backwards; }
+@keyframes panel-rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+.tab-panel.is-active{ animation:panel-rise .38s var(--ease); }
+body[data-tier="silver"] .avatar-btn{ border-color:#c7cbd1; box-shadow:0 0 0 3px rgba(199,203,209,.18); }
+body[data-tier="gold"] .avatar-btn{ border-color:#e6c875; box-shadow:0 0 0 3px rgba(230,200,117,.25), 0 0 18px rgba(230,200,117,.3); }
+body[data-tier="vip"] .avatar-btn{ border-color:#d9a6f5; box-shadow:0 0 0 3px rgba(217,166,245,.25), 0 0 20px rgba(217,166,245,.35); }
+body[data-tier="bronze"] .avatar-btn{ border-color:#c68a4e; }
+.acct-bday{ margin:16px 0 0; padding:16px; border-radius:16px; border:1px solid rgba(233,209,139,.55); background:linear-gradient(135deg, rgba(233,209,139,.18), rgba(201,162,74,.05)); }
+.acct-bday[hidden]{ display:none; }
+.acct-bday b{ display:block; font-family:var(--serif); font-size:20px; color:#f3e2b0; }
+.acct-bday span{ display:block; margin-top:4px; font-size:12.5px; color:rgba(255,255,255,.8); line-height:1.45; }
+.acct-skel{ height:58px; border-radius:12px; }
+@media (prefers-reduced-motion:reduce){ #accountPanel .member-card, .tab-panel.is-active{ animation:none; } }
+.acct-card{ margin:18px 0 0; padding:16px; border:1px solid rgba(201,162,74,.3); border-radius:16px; background:rgba(255,255,255,.02); }
+.acct-card__eyebrow{ font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:#cfae5e; margin-bottom:8px; }
+.acct-card__name{ font-family:var(--serif); font-size:24px; line-height:1.15; }
+.acct-card__meta{ font-size:12.5px; color:var(--muted); margin-top:5px; }
+.acct-card__row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; }
+.acct-pill{ display:inline-block; padding:4px 10px; border-radius:999px; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; border:1px solid rgba(201,162,74,.4); color:var(--gold-light); }
+.acct-pill.is-approved{ background:rgba(201,162,74,.16); }
+.acct-card .btn{ width:100%; margin-top:12px; }
+.acct-points{ margin:14px 0 0; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.02); padding:0 16px; }
+.acct-points summary{ list-style:none; cursor:pointer; padding:14px 0; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold-light); display:flex; justify-content:space-between; }
+.acct-points summary::-webkit-details-marker{ display:none; }
+.acct-points summary::after{ content:'+'; font-size:16px; }
+.acct-points[open] summary::after{ content:'−'; }
+.acct-points ul{ list-style:none; margin:0; padding:0 0 4px; }
+.acct-points li{ padding:8px 0; border-top:1px solid rgba(255,255,255,.07); font-size:13px; color:rgba(255,255,255,.82); }
+.acct-points li b{ display:inline-block; min-width:34px; color:var(--gold-light); }
+.acct-points p{ font-size:12px; color:var(--muted); line-height:1.5; margin:6px 0 14px; }
+.acct-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.acct-chip{ padding:9px 14px; border-radius:999px; border:1px solid rgba(201,162,74,.4); background:rgba(201,162,74,.08); color:var(--white); font-size:12.5px; }
+.acct-chip::before{ content:'♥ '; color:var(--gold-light); }
+.acct-hint{ font-size:12.5px; color:var(--muted); line-height:1.5; }
+.acct-history{ display:flex; flex-direction:column; gap:8px; }
+.acct-history__row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.02); }
+.acct-history__row b{ display:block; font-size:14px; font-weight:600; }
+.acct-history__row small{ color:var(--muted); font-size:11.5px; }
+.acct-history__stars{ color:var(--gold-light); font-size:13px; letter-spacing:2px; white-space:nowrap; }
+.acct-history__stars.is-none{ color:var(--muted); letter-spacing:0; font-size:11.5px; }
+.referral-card__share{ display:flex; gap:8px; margin-top:10px; }
+.referral-card__share .btn{ flex:1; padding:11px 8px; font-size:12px; }
+a.account-link{ text-decoration:none; }
 .account-link span:last-child{ color:var(--gold-light); font-size:16px; }
 .back-link{ background:none; border:none; color:var(--gold-light); font-size:11px; letter-spacing:0.14em; text-transform:uppercase; padding:0 0 10px; }
 @media (prefers-reduced-motion: reduce){ .auto-poster__light, .auto-poster__beam, .night-head span::after{ animation:none !important; } }
@@ -2193,6 +2244,11 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
 
     <!-- Signed out: sign up / log in -->
     <div id="authPanel" class="form-wrap">
+      <ul class="auth-perks" aria-label="What you get with an account">
+        <li><span aria-hidden="true">🔑</span><b>Request guestlist</b><small>One tap per party</small></li>
+        <li><span aria-hidden="true">⭐</span><b>Rewards</b><small>Points &amp; perks</small></li>
+        <li><span aria-hidden="true">🛡️</span><b>Safe night</b><small>Ride home, one tap</small></li>
+      </ul>
       <div class="auth-switch">
         <button type="button" class="auth-switch__btn is-active" id="authTabLogin">Log In</button>
         <button type="button" class="auth-switch__btn" id="authTabSignup">Sign Up</button>
@@ -2324,6 +2380,35 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
 
       <button type="button" class="rewards-link-btn" id="rewardsLinkBtn">View Rewards &amp; Perks →</button>
 
+      <div id="acctBday" class="acct-bday" hidden></div>
+      <div id="acctNext" hidden></div>
+
+      <details class="acct-points" id="acctPoints">
+        <summary>How points work</summary>
+        <ul>
+          <li><b>+10</b> every night your request is approved</li>
+          <li><b>+10</b> when you rate a party you were at</li>
+          <li><b>+20</b> when a friend you invite gets approved (they get +10)</li>
+          <li><b>&minus;2</b> for every person who doesn&rsquo;t show up from your request</li>
+        </ul>
+        <p>Points move you up Bronze, Silver, Gold and VIP. Tap &ldquo;View Rewards &amp; Perks&rdquo; for what each tier gives you.</p>
+      </details>
+
+      <h2 class="account-section">My guestlist requests</h2>
+      <div class="my-requests" id="myRequestsList">
+        <!-- rendered by JS -->
+      </div>
+
+      <div id="acctFollowsWrap" hidden>
+        <h2 class="account-section">Following</h2>
+        <div class="acct-chips" id="acctFollows"></div>
+      </div>
+
+      <div id="acctHistoryWrap" hidden>
+        <h2 class="account-section">Past nights</h2>
+        <div class="acct-history" id="acctHistory"></div>
+      </div>
+
       <div class="profile-card" id="profileCard" hidden><!-- rendered by JS --></div>
 
       <div class="badge-box" id="badgeBox" hidden>
@@ -2338,6 +2423,10 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
           <span class="referral-card__link" id="referralLinkText">—</span>
           <button type="button" class="referral-card__copy-btn" id="referralCopyBtn">Copy</button>
         </div>
+        <div class="referral-card__share">
+          <button type="button" class="btn" id="referralWhatsapp">WhatsApp</button>
+          <button type="button" class="btn" id="referralShare">Share…</button>
+        </div>
       </div>
 
       <div class="salon-card" id="salonCard">
@@ -2349,9 +2438,14 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
         </div>
       </div>
 
+      <h2 class="account-section">More</h2>
+      <a class="account-link" id="innerCircleRow" href="https://chat.whatsapp.com/LxMQwsnah2b5oe9WRdOFAw?s=cl&amp;p=i&amp;mlu=4&amp;ilr=4&amp;iam=2" target="_blank" rel="noopener"><span>🖤 Join the Inner Circle</span><span aria-hidden="true">→</span></a>
+      <a class="account-link" id="appStoreRow" href="https://apps.apple.com/app/amsterdam-guestlist-service/id6835197252" target="_blank" rel="noopener" hidden><span>📱 Get the iPhone app</span><span aria-hidden="true">→</span></a>
       <button type="button" class="account-link" data-open-about><span>About AGS &amp; how it works</span><span aria-hidden="true">→</span></button>
       <button type="button" class="account-link" id="openContactBtn"><span>Tables, Inner Circle &amp; contact</span><span aria-hidden="true">→</span></button>
       <button type="button" class="account-link" id="openSafeBtn"><span>🛡️ Safe night</span><span aria-hidden="true">→</span></button>
+      <h2 class="account-section">Settings</h2>
+      <button type="button" class="sound-toggle" id="pushToggle" aria-pressed="false" hidden><span class="sound-toggle__icon" aria-hidden="true">🔔</span><span id="pushToggleLabel">Notifications</span></button>
       <button type="button" class="sound-toggle" id="soundToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">♪</span><span id="soundToggleLabel">App sounds: On</span></button>
       <button type="button" class="sound-toggle" id="emailUpdatesToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">&#9993;</span><span id="emailUpdatesLabel">Email updates: On</span></button>
       <button type="button" class="account-signout" id="signOutBtn">Sign Out</button>
@@ -2362,9 +2456,6 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
       </nav>
       <button type="button" class="account-delete" id="deleteAccountBtn">Delete my account</button>
 
-      <div class="my-requests" id="myRequestsList" style="margin-top:20px;">
-        <!-- rendered by JS -->
-      </div>
     </div>
     <span id="accountUserEmail" style="display:none;"></span>
   </section>
