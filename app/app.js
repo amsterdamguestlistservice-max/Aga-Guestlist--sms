@@ -1240,11 +1240,33 @@ function proofHtml(ev){
   if(t) out.push('<span class="is-hot">🔥 ' + t + ' looking today</span>');
   return out.length ? '<div class="event-card__proof">' + out.join('') + '</div>' : '';
 }
+function ageLabel(ev){
+  const m = Number(ev.minAgeMen) || 0, w = Number(ev.minAgeWomen) || 0, a = Number(ev.minAge) || 0;
+  if(m && w && m !== w) return 'Men ' + m + '+ · Women ' + w + '+';
+  const n = m || w || a;
+  return n ? n + '+' : '';
+}
+const SAVED_KEY = 'ags_saved_events';
+function savedSet(){ try{ return new Set(JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')); } catch(e){ return new Set(); } }
+function toggleSaved(id){
+  const set = savedSet();
+  if(set.has(id)) set.delete(id); else set.add(id);
+  try{ localStorage.setItem(SAVED_KEY, JSON.stringify(Array.from(set))); } catch(e){}
+  return set.has(id);
+}
+function isWeekendEvent(ev){
+  const d = new Date(ev.date + 'T12:00:00'), today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((d - today) / 864e5), day = d.getDay();
+  return diff >= 0 && diff <= 6 && (day === 5 || day === 6 || day === 0);
+}
+function hasGuestlist(ev){ return ev.guestlistStatus !== 'none' && ev.guestlistStatus !== 'closed' && ev.guestlistStatus !== 'soon' && !ev.ticketsSoldOut; }
+function hasTickets(ev){ return !!ev.ticketUrl || ev.guestlistStatus === 'none'; }
 function cardTags(ev){
   const tags = [];
+  const age = ageLabel(ev); if(age) tags.push('<span class="event-card__tag is-age">' + age + '</span>');
   if(ev.sponsored) tags.push('<span class="event-card__tag is-sponsored">Sponsored</span>');
   if(isForYou(ev)) tags.push('<span class="event-card__tag is-foryou">✨ For you</span>');
-  eventGenres(ev).forEach(function(g){ tags.push('<span class="event-card__tag">' + g + '</span>'); });
+  eventGenres(ev).slice(0, 2).forEach(function(g){ tags.push('<span class="event-card__tag">' + g + '</span>'); });
   return tags.length ? '<div class="event-card__tags">' + tags.join('') + '</div>' : '';
 }
 
@@ -1343,7 +1365,11 @@ function renderVenueFilter(){
   getSortedEvents().forEach(function(ev){ eventGenres(ev).forEach(function(g){ if(genres.indexOf(g) === -1) genres.push(g); }); });
   const anyForYou = getSortedEvents().some(isForYou);
   const anyNye = getSortedEvents().some(isNye);
+  const anyWeekend = getSortedEvents().some(isWeekendEvent), anySaved = getSortedEvents().some(function(e){ return savedSet().has(e.id); });
   const pills = [{ kind:'all', val:'All', label:'All' }]
+    .concat(anyWeekend ? [{ kind:'weekend', val:'1', label:'This weekend' }] : [])
+    .concat([{ kind:'list', val:'1', label:'Guestlist' }, { kind:'tickets', val:'1', label:'Tickets' }])
+    .concat(anySaved ? [{ kind:'saved', val:'1', label:'\u2665 Saved' }] : [])
     .concat(anyForYou ? [{ kind:'foryou', val:'1', label:'✨ For you' }] : [])
     .concat(anyNye ? [{ kind:'nye', val:'1', label:'🥂 NYE' }] : [])
     .concat(genres.map(function(g){ return { kind:'genre', val:g, label:'♫ ' + g }; }))
@@ -1374,6 +1400,10 @@ function filterEventsByVenue(venueName, kind){
     const matches = kind === 'all' ? true
       : kind === 'foryou' ? card.dataset.foryou === '1'
       : kind === 'nye' ? card.dataset.nye === '1'
+      : kind === 'weekend' ? card.dataset.weekend === '1'
+      : kind === 'list' ? card.dataset.list === '1'
+      : kind === 'tickets' ? card.dataset.tickets === '1'
+      : kind === 'saved' ? card.dataset.saved === '1'
       : kind === 'genre' ? (card.dataset.genres || '').split('|').indexOf(venueName) >= 0
       : card.dataset.venue === venueName;
     card.classList.toggle('is-filtered-out', !matches);
@@ -1381,7 +1411,7 @@ function filterEventsByVenue(venueName, kind){
   document.querySelectorAll('#eventList .night-head').forEach(function(head){
     let el = head.nextElementSibling, any = false;
     while(el && !el.classList.contains('night-head')){
-      if(el.classList.contains('event-card') && !el.classList.contains('is-filtered-out')){ any = true; break; }
+      if(el.classList.contains('event-card') && !el.classList.contains('is-filtered-out') && !el.classList.contains('is-search-out')){ any = true; break; }
       el = el.nextElementSibling;
     }
     head.style.display = any ? '' : 'none';
@@ -1461,15 +1491,16 @@ function renderEventList(){
     const groupHead = group !== lastGroup ? '<div class="night-head" data-group="' + group + '"><span>' + group + '</span>' + (group === 'Coming up' ? '' : '<em>' + formatDate(ev.date) + '</em>') + '</div>' : '';
     lastGroup = group;
     return groupHead + (
-      '<article class="event-card' + (featured ? ' is-featured' : '') + '" data-index="' + i + '" data-event-id="' + (ev.id || '') + '" data-venue="' + eventVenueName(ev) + '" data-genres="' + eventGenres(ev).join('|') + '" data-foryou="' + (isForYou(ev) ? '1' : '') + '" data-nye="' + (isNye(ev) ? '1' : '') + '">' + nextUp +
+      '<article class="event-card' + (featured ? ' is-featured' : '') + '" data-index="' + i + '" data-event-id="' + (ev.id || '') + '" data-venue="' + eventVenueName(ev) + '" data-genres="' + eventGenres(ev).join('|') + '" data-foryou="' + (isForYou(ev) ? '1' : '') + '" data-nye="' + (isNye(ev) ? '1' : '') + '" data-weekend="' + (isWeekendEvent(ev) ? '1' : '') + '" data-list="' + (hasGuestlist(ev) ? '1' : '') + '" data-tickets="' + (hasTickets(ev) ? '1' : '') + '" data-saved="' + (savedSet().has(ev.id) ? '1' : '') + '" data-search="' + escHtml((ev.name + ' ' + ev.venue).toLowerCase()) + '">' + nextUp +
         '<div class="event-card__media"' + flyerStyle(ev) + '>' + mediaContent + '</div>' +
         '<div class="event-card__body">' +
           '<div class="event-card__meta"><div class="event-card__date">' + formatDate(ev.date) + '</div>' + guestlistBadge(ev.guestlistStatus, ev.badgeLabel) + '</div>' +
           '<h3 class="event-card__name">' + ev.name + '</h3>' +
           '<div class="event-card__venue">' + ev.venue + '</div>' + memberTag(ev) + proofHtml(ev) + cardTags(ev) +
-          '<div class="event-card__actions"><button type="button" class="event-card__cta">View Details</button>' +
+          '<div class="event-card__actions"><button type="button" class="event-card__cta">View Details</button>' + (hasGuestlist(ev) && !ev.flyerPending ? '<button type="button" class="event-card__req" data-req="' + (ev.id || '') + '">Request</button>' : '') +
           '<a class="event-card__table" href="' + buildTableBookingLink(ev) + '" target="_blank" rel="noopener" data-track="table" data-event-id="' + (ev.id || '') + '" aria-label="Book a table via WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v6M8 21h8"/></svg><span>Table</span></a></div>' +
         '</div>' +
+        '<div class="event-card__tools"><button type="button" data-tool="save" data-id="' + (ev.id || '') + '" aria-pressed="' + (savedSet().has(ev.id) ? 'true' : 'false') + '" aria-label="Save">' + (savedSet().has(ev.id) ? '\u2665 Saved' : '\u2661 Save') + '</button><button type="button" data-tool="share" data-id="' + (ev.id || '') + '" aria-label="Share">Share</button><button type="button" data-tool="cal" data-id="' + (ev.id || '') + '" aria-label="Add to calendar">+ Calendar</button></div>' +
         '<div class="glive" style="display:none;"></div>' +
       '</article>'
     );
@@ -1482,10 +1513,28 @@ function renderEventList(){
     card.querySelector('.event-card__media').addEventListener('click', function(){
       openEventSheet(getSortedEvents()[parseInt(card.dataset.index, 10)]);
     });
+    const evOf = function(){ return getSortedEvents()[parseInt(card.dataset.index, 10)]; };
+    const req = card.querySelector('.event-card__req');
+    if(req) req.addEventListener('click', function(e){ e.stopPropagation(); try{ haptic('tap'); } catch(x){} startGuestlistFor(evOf(), false); });
+    card.querySelectorAll('.event-card__tools [data-tool]').forEach(function(b){
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        const ev = evOf(); if(!ev) return;
+        if(b.dataset.tool === 'save'){
+          const on = toggleSaved(ev.id);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.textContent = on ? '\u2665 Saved' : '\u2661 Save';
+          card.dataset.saved = on ? '1' : '';
+          try{ haptic('success'); } catch(x){}
+          try{ renderVenueFilter(); } catch(x){}
+        } else if(b.dataset.tool === 'share'){ shareEvent(ev); }
+        else { addEventToCalendar(ev); }
+      });
+    });
   });
 
   revealCardsOnScroll();
   setTimeout(refreshCardBadges, 0);
+  try{ if(window.agsReapplyEventSearch) window.agsReapplyEventSearch(); } catch(e){}
   // Cards with a clip (ev.clipCard) play it muted while on screen; light on data (preload none).
   try{
     const vids = list.querySelectorAll('video.card-clip');
@@ -1687,6 +1736,14 @@ function refreshCardBadges(){
     if(!badge){ badge = document.createElement('span'); badge.className = 'event-card__badge'; meta.appendChild(badge); }
     const state = GUESTLIST_STATE[ev.id];
     const onList = guestsOnList(ev);
+    try{
+      const nGo = state ? Number(state.claimed_count) || 0 : 0; // real number from the list, shown from 8 people
+      let go = card.querySelector('.event-card__going');
+      if(nGo >= 8 && ev.guestlistStatus !== 'none'){
+        if(!go){ go = document.createElement('div'); go.className = 'event-card__going'; const nm = card.querySelector('.event-card__name'); if(nm) nm.insertAdjacentElement('afterend', go); }
+        go.textContent = '\ud83d\udc65 ' + nGo + ' on the list';
+      } else if(go){ go.remove(); }
+    } catch(e){}
     let text = '', cls = '';
     if(ev.guestlistStatus === 'closed' || ev.ticketsSoldOut){ text = ev.badgeLabel || ev.closedLabel || 'Guestlist full'; cls = 'is-closed'; }
     else if(ev.guestlistStatus === 'none'){ text = ev.badgeLabel === '' ? '' : (ev.badgeLabel || 'Tickets only'); cls = 'is-tickets'; }
@@ -7559,3 +7616,21 @@ function renderAccountExtras(){
   renderPushToggle();
   bindInviteShare();
 }
+
+
+/* Search above the filters: matches party name and venue. */
+(function(){
+  const input = document.getElementById('eventSearch');
+  if(!input) return;
+  function apply(){
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll('#eventList .event-card').forEach(function(c){
+      c.classList.toggle('is-search-out', !!q && (c.dataset.search || '').indexOf(q) < 0);
+    });
+    const wrap = document.getElementById('venueFilter');
+    const parts = ((wrap && wrap.dataset.active) || 'all|All').split('|');
+    filterEventsByVenue(parts.slice(1).join('|'), parts[0]);
+  }
+  input.addEventListener('input', apply);
+  window.agsReapplyEventSearch = apply;
+})();
