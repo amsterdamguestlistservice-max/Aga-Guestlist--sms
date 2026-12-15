@@ -2059,6 +2059,33 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
 .splash__stage, .splash__word, .splash__line, .splash__quote{ position:relative; z-index:1; }
 .splash__quote{ margin-top:6px; font-family:var(--serif); font-style:italic; font-size:19px; letter-spacing:.04em; color:#E6C875; opacity:0; transform:translateY(8px); animation:spWord .9s ease 1.7s forwards; text-shadow:0 0 18px rgba(201,162,74,.45); }
 @media (prefers-reduced-motion: reduce){ .splash__quote{ animation:none !important; opacity:1; transform:none; } }
+
+/* ===== Tour polish v303: staggered reveal, gold title, halo, ripples, shimmer button ===== */
+@keyframes tpUp{ from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
+@keyframes tpHalo{ 0%,100%{ box-shadow:0 0 0 0 rgba(230,200,117,.0), 0 0 50px rgba(201,162,74,.28); } 50%{ box-shadow:0 0 0 14px rgba(230,200,117,.06), 0 0 80px rgba(201,162,74,.5); } }
+@keyframes tpRipple{ 0%{ transform:scale(.7); opacity:.55; } 100%{ transform:scale(1.7); opacity:0; } }
+@keyframes tpShine{ 0%{ transform:translateX(-130%); } 60%,100%{ transform:translateX(130%); } }
+@keyframes tpLine{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+.tour{ background:radial-gradient(80% 50% at 50% 108%, rgba(201,162,74,.16), transparent 70%), #070605; }
+.tour__slide.is-active .tour__copy > *{ opacity:0; animation:tpUp .7s cubic-bezier(.2,.8,.2,1) forwards; }
+.tour__slide.is-active .tour__eyebrow{ animation-delay:.15s; }
+.tour__slide.is-active .tour__title{ animation-delay:.28s; }
+.tour__slide.is-active .tour__sub{ animation-delay:.45s; }
+.tour__slide.is-active .tour__quote{ animation-delay:.9s; }
+.tour__title{ background:linear-gradient(180deg,#fff7de 10%,#E6C875 90%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.tour__title::after{ content:""; display:block; width:48px; height:1px; margin:14px auto 0; background:linear-gradient(90deg,transparent,#E6C875,transparent); transform-origin:center; }
+.tour__slide.is-active .tour__title::after{ animation:tpLine .9s ease .6s both; }
+.tour__quote{ margin-top:18px !important; font-family:var(--serif); font-style:italic; font-size:19px; letter-spacing:.04em; color:#E6C875; text-shadow:0 0 18px rgba(201,162,74,.45); }
+.tour__bars i{ height:3px; }
+.tour__bars i.is-done::after{ box-shadow:0 0 8px rgba(230,200,117,.7); }
+.tour__slide.is-active .tour__portrait{ animation:tpHalo 4.5s ease-in-out infinite; }
+.tour__phone{ box-shadow:0 30px 70px -20px rgba(201,162,74,.35); }
+.tour__bell::before, .tour__bell::after{ content:""; position:absolute; inset:0; border-radius:50%; border:1px solid rgba(230,200,117,.4); opacity:0; pointer-events:none; }
+.tour__slide--bell.is-active .tour__bell::before{ animation:tpRipple 3s ease-out .4s infinite; }
+.tour__slide--bell.is-active .tour__bell::after{ animation:tpRipple 3s ease-out 1.6s infinite; }
+.tour__next{ position:relative; overflow:hidden; }
+.tour__next::after{ content:""; position:absolute; inset:0; background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform:translateX(-130%); animation:tpShine 3.8s ease-in-out 1.2s infinite; pointer-events:none; }
+@media (prefers-reduced-motion: reduce){ .tour__slide.is-active .tour__copy > *{ animation:none !important; opacity:1; } .tour__next::after, .tour__bell::before, .tour__bell::after, .tour__slide.is-active .tour__portrait{ animation:none !important; } .tour__title::after{ animation:none !important; } }
 </style>
 </head>
 <body class="is-gated">
@@ -2133,6 +2160,7 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
         <small class="tour__eyebrow">03 &middot; Stay in the loop</small>
         <h2 class="tour__title">Never miss a night</h2>
         <p class="tour__sub">Turn on notifications to hear the second you&rsquo;re approved, a drop goes live or a new party lands. Want it first? Join the Inner Circle under Account.</p>
+        <p class="tour__quote">Your night starts here.</p>
       </div>
     </section>
   </div>
