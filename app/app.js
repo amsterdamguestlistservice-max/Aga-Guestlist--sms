@@ -1314,7 +1314,7 @@ function getPastEvents(){
    TAB NAVIGATION
    ================================================================ */
 function switchTab(name){
-  if(document.body.classList.contains('is-guest') && typeof currentUser !== 'undefined' && !currentUser && !(name === 'events' || name === 'account')){
+  if(document.body.classList.contains('is-guest') && typeof currentUser !== 'undefined' && !currentUser && !(name === 'events' || name === 'account' || name === 'about')){
     // Not logged in: opening this part needs an account. The party they
     // were looking at (if any) is remembered by rememberEventAndLogin.
     document.body.classList.remove('is-guest');
@@ -1329,6 +1329,16 @@ function switchTab(name){
     btn.classList.toggle('is-active', btn.dataset.tab === tabName);
   });
   window.scrollTo(0, 0);
+  // Safety net: if no full-screen layer is open, make sure the page is not left locked (scroll lock / stuck overlay) after visiting another screen such as About.
+  try{
+    const layerOpen = Array.prototype.some.call(document.querySelectorAll('.is-open, #profileQuiz, .free-intro, .week-intro, [role="dialog"]'), function(el){
+      if(el.classList.contains('tab-panel') || el.closest('.app-tabbar')) return false;
+      const cs = getComputedStyle(el); if(cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.1) return false;
+      const r = el.getBoundingClientRect(); return r.width > 200 && r.height > 200;
+    });
+    if(!layerOpen){ document.body.style.overflow = ''; }
+    document.querySelectorAll('.app-tabbar, .tab-panel.is-active').forEach(function(el){ el.style.pointerEvents = ''; });
+  }catch(e){}
   document.body.classList.toggle('feed-mode', name === 'feed');
   if(name === 'feed'){ try{ renderFeed(); } catch(e){} } else { try{ pauseFeed(); } catch(e){} }
   // Keep "My Requests" fresh whenever the Account tab is opened while
@@ -5416,9 +5426,13 @@ var AppSound = (function(){
 // About AGS: founder, how it works, trust notes. Reachable signed out and signed in.
 (function(){
   let from = 'account';
-  document.querySelectorAll('[data-open-about]').forEach(function(b){ b.addEventListener('click', function(){ switchTab('about'); }); });
+  // Remember where About was opened from (guests come from Events or the login screen) and go back there.
+  document.querySelectorAll('[data-open-about]').forEach(function(b){ b.addEventListener('click', function(){
+    const cur = document.querySelector('.tab-panel.is-active'); from = (cur && cur.id && cur.id !== 'tab-about') ? cur.id.replace('tab-', '') : 'account';
+    switchTab('about');
+  }); });
   const back = document.getElementById('aboutBackBtn');
-  if(back) back.addEventListener('click', function(){ switchTab('account'); });
+  if(back) back.addEventListener('click', function(){ switchTab(from || 'account'); });
 })();
 // Contact now lives under Account (four tabs instead of five).
 (function(){
