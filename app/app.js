@@ -2663,6 +2663,7 @@ function preselectEvent(evOrName){
   if(idx !== -1){
     document.getElementById('glEvent').value = String(idx);
     if(typeof rebuildAdditionalGuests === 'function') rebuildAdditionalGuests();
+    if(typeof glSync === 'function') glSync(true);
   }
 }
 
@@ -2708,7 +2709,7 @@ function rebuildAdditionalGuests(){
   for(let i = 1; i <= count; i++){
     html +=
       '<div class="guest-block">' +
-        '<div class="guest-block__title">Guest ' + i + '</div>' +
+        '<div class="guest-block__title"><span>Friend ' + i + '</span>' + (i === count ? '<button type="button" class="guest-block__rm" data-rm="1">Remove</button>' : '') + '</div>' +
         '<div class="field-row">' +
           '<div class="field"><label>First Name</label><input type="text" class="ag-first" data-i="' + i + '" value="' + val('ag-first', i) + '"></div>' +
           '<div class="field"><label>Last Name</label><input type="text" class="ag-last" data-i="' + i + '" value="' + val('ag-last', i) + '"></div>' +
@@ -2726,6 +2727,7 @@ function rebuildAdditionalGuests(){
       '</div>';
   }
   wrap.innerHTML = html;
+  if(typeof glSyncFriends === 'function') glSyncFriends();
 }
 document.getElementById('glGuestCount').addEventListener('change', rebuildAdditionalGuests);
 document.getElementById('glEvent').addEventListener('change', rebuildAdditionalGuests);
@@ -2739,6 +2741,148 @@ function showErr(id){ const el = document.getElementById(id); if(el) el.classLis
 });
 document.getElementById('glEvent').addEventListener('change', function(){ this.style.borderColor = ''; clearErr('errEvent'); });
 document.getElementById('glConsent').addEventListener('change', function(){ clearErr('errConsent'); });
+
+/* ---------------------------------------------------------------
+   GUESTLIST TAB v2: 3 steps (night, you, friends), flyer picker,
+   summary card, friend cards and a sticky action bar. The original
+   fields and the submit handler are untouched; this only drives them.
+   --------------------------------------------------------------- */
+let glStep = 1, glEditingMe = false;
+function glEl(id){ return document.getElementById(id); }
+function glEsc(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function glBuildPicker(){
+  const box = glEl('glPicker'); if(!box) return;
+  const list = getSortedEvents().filter(function(ev){ return ['soon','none','closed'].indexOf(ev.guestlistStatus) === -1; });
+  if(!list.length){ box.innerHTML = '<p class="quick-sheet__note">No guestlists are open right now. Check back soon.</p>'; return; }
+  box.innerHTML = list.map(function(ev){
+    const idx = EVENTS.indexOf(ev);
+    const media = (ev.image && !ev.flyerPending)
+      ? '<img class="gl-pick__img" src="' + glEsc(ev.image) + '" alt="" loading="lazy" decoding="async">'
+      : '<span class="gl-pick__poster">' + glEsc(ev.name) + '</span>';
+    return '<button type="button" class="gl-pick" role="option" data-idx="' + idx + '" aria-selected="false">' + media +
+      '<span class="gl-pick__txt"><span class="gl-pick__name">' + glEsc(ev.name) + '</span><span class="gl-pick__date">' + formatDate(ev.date) + '</span></span></button>';
+  }).join('');
+}
+function glSummaryHtml(ev){
+  const st = (typeof GUESTLIST_STATE !== 'undefined' && ev.id) ? GUESTLIST_STATE[ev.id] : null;
+  let closes = '';
+  if(st && st.enabled && st.deadline && new Date(st.deadline).getTime() > Date.now()){
+    closes = 'List closes ' + new Date(st.deadline).toLocaleString('en-GB', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  }
+  const bits = [formatDate(ev.date), eventVenueName(ev)];
+  if(ev.time) bits.push(ev.time + (ev.endTime ? ' till ' + ev.endTime : ''));
+  return '<b>' + glEsc(ev.name) + '</b><span>' + glEsc(bits.join(' · ')) + '</span><span>Age ' + glEsc(eventAgeRule(ev)) + '</span>' + (closes ? '<em>' + glEsc(closes) + '</em>' : '');
+}
+function glSync(advance){
+  const ev = selectedGuestlistEvent();
+  document.querySelectorAll('#glPicker .gl-pick').forEach(function(b){
+    const on = !!ev && String(EVENTS.indexOf(ev)) === b.dataset.idx;
+    b.classList.toggle('is-selected', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const sum = glEl('glSummary');
+  if(sum){ if(ev){ sum.innerHTML = glSummaryHtml(ev); sum.hidden = false; } else { sum.hidden = true; } }
+  if(advance && ev && glStep === 1) glGoStep(2);
+}
+function glMeComplete(){
+  return ['glFirstName','glLastName','glAge','glPhone','glEmail'].every(function(id){ return glEl(id).value.trim() !== ''; });
+}
+function glUpdateMe(){
+  const me = glEl('glMe'), f = glEl('glMeFields'); if(!me || !f) return;
+  const showCard = glMeComplete() && !glEditingMe;
+  me.hidden = !showCard; f.hidden = showCard;
+  if(showCard){
+    glEl('glMeName').textContent = (glEl('glFirstName').value + ' ' + glEl('glLastName').value).trim();
+    glEl('glMeSub').textContent = glEl('glPhoneCode').value + ' ' + glEl('glPhone').value.trim() + ' · ' + glEl('glEmail').value.trim();
+  }
+}
+function glSyncFriends(){
+  const n = parseInt(glEl('glGuestCount').value, 10) || 0;
+  const t = glEl('glFriendCount'), add = glEl('glAddFriend'); if(!t) return;
+  t.textContent = n === 0 ? 'Just you for now' : (n === 1 ? '1 friend' : n + ' friends');
+  add.disabled = n >= 5; add.textContent = n === 0 ? '+ Add a friend' : '+ Add another';
+}
+const GL_TITLES = ['', 'Pick a night', 'About you', 'Friends & confirm'];
+function glGoStep(n){
+  glStep = n;
+  document.querySelectorAll('#glForm .gl-step').forEach(function(el){ el.hidden = String(el.dataset.step) !== String(n); });
+  document.querySelectorAll('#glProgress span').forEach(function(sp, i){ sp.classList.toggle('is-on', i < n); });
+  glEl('glStepHead').innerHTML = n + ' / 3 &middot; ' + GL_TITLES[n];
+  glEl('glBack').hidden = n === 1;
+  glEl('glContinue').hidden = n === 3;
+  glEl('glSubmit').hidden = n !== 3;
+  glEl('glContinue').textContent = n === 1 ? 'Continue' : 'Next: friends';
+  if(n === 2){ glEditingMe = false; glUpdateMe(); }
+  const top = glEl('tab-guestlist'); if(top) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function glValidStep2(){
+  const ev = selectedGuestlistEvent(); let ok = true;
+  [['glFirstName','errFirstName'],['glLastName','errLastName'],['glPhone','errPhone']].forEach(function(p){
+    if(!glEl(p[0]).value.trim()){ showErr(p[1]); ok = false; } else clearErr(p[1]);
+  });
+  const em = glEl('glEmail').value.trim();
+  if(!em || em.indexOf('@') === -1){ showErr('errEmail'); ok = false; } else clearErr('errEmail');
+  const age = parseInt(glEl('glAge').value, 10);
+  const minAge = ev ? eventMinAge(ev, glEl('glGender').value) : 18;
+  if(!age || age < minAge){ showErr('errAge'); glEl('errAge').textContent = 'Must be ' + minAge + ' or older' + (minAge > 18 ? ' for this event.' : '.'); ok = false; } else clearErr('errAge');
+  if(ev && eventNeedsGender(ev) && !glEl('glGender').value){ showErr('errGender'); ok = false; } else clearErr('errGender');
+  if(!ok){ glEditingMe = true; glEl('glMe').hidden = true; glEl('glMeFields').hidden = false; }
+  return ok;
+}
+(function initGuestlistSteps(){
+  if(!glEl('glPicker')) return;
+  glBuildPicker();
+  glEl('glPicker').addEventListener('click', function(e){
+    const b = e.target.closest('.gl-pick'); if(!b) return;
+    const sel = glEl('glEvent'); sel.value = b.dataset.idx;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    glSync(true);
+  });
+  glEl('glEvent').addEventListener('change', function(){ glSync(false); });
+  glEl('glContinue').addEventListener('click', function(){
+    if(glStep === 1){
+      if(!glEl('glEvent').value){ showErr('errEvent'); return; }
+      clearErr('errEvent'); glGoStep(2);
+    } else if(glStep === 2){
+      if(glValidStep2()) glGoStep(3);
+    }
+  });
+  glEl('glBack').addEventListener('click', function(){ if(glStep > 1) glGoStep(glStep - 1); });
+  glEl('glMeEdit').addEventListener('click', function(){ glEditingMe = true; glUpdateMe(); });
+  glEl('glAddFriend').addEventListener('click', function(){
+    const sel = glEl('glGuestCount'); const n = parseInt(sel.value, 10) || 0;
+    if(n >= 5) return; sel.value = String(n + 1); rebuildAdditionalGuests();
+    const blocks = document.querySelectorAll('#glAdditionalGuests .guest-block'); const last = blocks[blocks.length - 1];
+    if(last){ last.scrollIntoView({ behavior: 'smooth', block: 'center' }); const f = last.querySelector('input'); if(f) setTimeout(function(){ f.focus({ preventScroll: true }); }, 350); }
+  });
+  glEl('glAdditionalGuests').addEventListener('click', function(e){
+    if(!e.target.closest('[data-rm]')) return;
+    const sel = glEl('glGuestCount'); sel.value = String(Math.max(0, (parseInt(sel.value, 10) || 0) - 1)); rebuildAdditionalGuests();
+  });
+  // After a failed submit, jump to the step that holds the first error.
+  glEl('glForm').addEventListener('submit', function(){
+    setTimeout(function(){
+      for(let st = 1; st <= 3; st++){
+        const pane = document.querySelector('#glForm .gl-step[data-step="' + st + '"]');
+        if(pane && pane.querySelector('.err.is-visible')){
+          if(st === 2){ glEditingMe = true; glUpdateMe(); }
+          if(st !== glStep) glGoStep(st);
+          return;
+        }
+      }
+    }, 600);
+  });
+  const baseSwitch = switchTab;
+  switchTab = function(name){
+    const r = baseSwitch.apply(this, arguments);
+    if(name === 'guestlist'){
+      glBuildPicker(); glSync(false);
+      const ok = glEl('glForm').style.display !== 'none';
+      if(ok){ glGoStep(glEl('glEvent').value ? (glStep === 1 ? 2 : glStep) : 1); glUpdateMe(); }
+    }
+    return r;
+  };
+  glSync(false); glSyncFriends(); glGoStep(1);
+})();
 
 /* ---------------------------------------------------------------
    EASY REPEAT REQUESTS
@@ -2787,6 +2931,7 @@ async function prefillGuestlistForm(){
     }
   }
   ['FirstName','LastName','Age','Phone','Email'].forEach(function(f){ clearErr('err' + f); });
+  if(typeof glUpdateMe === 'function') glUpdateMe();
 }
 
 // After a request the form was hidden for good; bring it back for the next
@@ -2801,6 +2946,7 @@ function resetGuestlistFormForNext(){
   document.getElementById('glConsent').checked = false;
   rebuildAdditionalGuests();
   prefillGuestlistForm();
+  if(typeof glGoStep === 'function'){ glSync(); glGoStep(1); }
 }
 
 // Logged-out guest picked an event: remember it, send them to log in, and
