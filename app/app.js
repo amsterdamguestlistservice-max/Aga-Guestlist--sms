@@ -76,7 +76,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Chin Chin Club · Amsterdam",
     image: "events/nema-x-keinemusik-afterparty-2026-09-05.jpg",
-    description: "The official Keinemusik afterparty from Nema — Kosta, Micha Barenholz and Mick Moscou behind the decks until 4am.",
+    description: "The official Keinemusik afterparty from Nema, Kosta, Micha Barenholz and Mick Moscou behind the decks until 4am.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -90,7 +90,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     image: "events/shift-x-aurea-2026-09-05.jpg",
-    description: "A two-room pre-party from 23:00 — Room 1 with Merlu, Keizar, Quin and Dax, Room 2 all night long with Amos, plus exclusive extras.",
+    description: "A two-room pre-party from 23:00, Room 1 with Merlu, Keizar, Quin and Dax, Room 2 all night long with Amos, plus exclusive extras.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -104,7 +104,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     image: "events/huisfissa-2026-09-11.jpg",
-    description: "Two rooms, one night — Main Room hits and house with Djay Pequeno and Thys, plus Area 2 house with Sem Elbers and Mas.",
+    description: "Two rooms, one night, Main Room hits and house with Djay Pequeno and Thys, plus Area 2 house with Sem Elbers and Mas.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -118,7 +118,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Chin Chin Club · Amsterdam",
     image: "events/siempre-2026-09-04.jpg",
-    description: "For the nights that last forever — Himalaya, Kosta, Donna, Rivaldo, Narro and Quinzo, hosted by Mister V.I.",
+    description: "For the nights that last forever, Himalaya, Kosta, Donna, Rivaldo, Narro and Quinzo, hosted by Mister V.I.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?c=2t9qk&eventId=e_w44nd",
     guestlistUrl: "#guestlist",
@@ -160,7 +160,7 @@ const EVENTS = [
     time: "20:00",
     venue: "Chin Chin Club · Amsterdam",
     image: "events/layali-amsterdam-2026-09-20.jpg",
-    description: "Amsterdam · Arabic Nights — an evening of Arabic music and culture, 20:00 till 00:30.",
+    description: "Amsterdam · Arabic Nights, an evening of Arabic music and culture, 20:00 till 00:30.",
     guestlistStatus: "none", // no guestlist for this event — only tickets and table bookings
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -174,7 +174,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     image: "events/pretty-young-thing-2026-09-25.jpg",
-    description: "Merlu, Raffa, Micha and Nick Averton, 23:00 till 04:00 — new wave, throwbacks and more.",
+    description: "Merlu, Raffa, Micha and Nick Averton, 23:00 till 04:00, new wave, throwbacks and more.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -188,7 +188,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Bar Rouge · Amsterdam",
     image: "events/nema-2026-10-31.png",
-    description: "Nema returns for one night at Bar Rouge, 23:00 till 04:00. This event is completely sold out — the guestlist is full and there are no tickets left.",
+    description: "Nema returns for one night at Bar Rouge, 23:00 till 04:00. This event is completely sold out. The guestlist is full and there are no tickets left.",
     guestlistStatus: "closed",
     badgeLabel: "Sold Out",
     closedLabel: "Guestlist Full",
@@ -323,7 +323,7 @@ const EVENTS = [
     time: "22:00",
     venue: "Jimmy Woo · Amsterdam",
     image: "events/behind-closed-doors-2026-10-24.jpg",
-    description: "Behind Closed Doors presents Johnny 500 & Friends — ADE special at Jimmy Woo. Urban, Afro & R&B. 22:00 till 05:00. 21+.",
+    description: "Behind Closed Doors presents Johnny 500 & Friends, ADE special at Jimmy Woo. Urban, Afro & R&B. 22:00 till 05:00. 21+.",
     guestlistStatus: "none",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg&eventId=e_n3bfr",
     badgeLabel: "Discount Tickets Only",
@@ -654,7 +654,7 @@ const EVENTS = [
     endTime: "04:00",
     venue: "Oliva · Amsterdam",
     image: "events/club-fair-2026-11-20.jpg",
-    description: "Club Fair — the most special night out. Moulin Rouge, hits & house at Oliva. 23:00 till 05:00.",
+    description: "Club Fair, the most special night out. Moulin Rouge, hits & house at Oliva. 23:00 till 05:00.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -757,7 +757,7 @@ const EVENTS = [
     endTime: "04:00",
     venue: "Sissi's · Amsterdam",
     image: "events/roza-2026-12-03.jpg",
-    description: "Roza Latin Stage at Sissi's — Huisfissa Holiday Madness. 23:00 till 04:00. 3 stages: Hits, House & Latin. Line-up: Moqe, Pequeno, Rizos. Discounted tickets.",
+    description: "Roza Latin Stage at Sissi's, Huisfissa Holiday Madness. 23:00 till 04:00. 3 stages: Hits, House & Latin. Line-up: Moqe, Pequeno, Rizos. Discounted tickets.",
     guestlistStatus: "none", // tickets only, no guestlist
     ticketUrl: "https://shop.celebratix.io/?t=38efeb",
     badgeLabel: "Discount Tickets Only",
@@ -823,7 +823,7 @@ const EVENTS = [
     date: "2027-01-08",
     time: "23:00",
     venue: "Oliva · Amsterdam",
-    description: "Huisfissa at Oliva — Main Room and Area 2. Line-up coming soon.",
+    description: "Huisfissa at Oliva, Main Room and Area 2. Line-up coming soon.",
     guestlistStatus: "limited",
     ticketUrl: "#",
     guestlistUrl: "#guestlist",
@@ -1476,7 +1476,7 @@ function updateEventsHeadline(){
     try{ if(sub) sub.innerHTML = personalSubline(); } catch(e){}
     return;
   }
-  if(sub) sub.textContent = CITY === 'NYE' ? 'New Year’s Eve parties, curated.' : CITY + ' nightlife, curated.';
+  if(sub) sub.textContent = CITY === 'NYE' ? 'New Year’s Eve parties.' : CITY + ' parties.';
   const first = getSortedEvents()[0];
   if(!h || !first) return;
   if(CITY === 'NYE'){ h.textContent = 'New Year’s Eve'; return; }
@@ -1723,7 +1723,7 @@ function renderGuestlistPanel(panelEl, eventId){
   } else if(onList >= SOCIAL_PROOF_MIN){
     spotsLine = '<div class="glive__spots"><strong>' + onList + ' people</strong> already on the list</div>';
   } else {
-    spotsLine = '<div class="glive__spots">Spots are limited — request yours early</div>';
+    spotsLine = '<div class="glive__spots">Request your spot before the list closes</div>';
   }
   panelEl.className = 'glive' + (urgency.label ? ' is-urgent' : '');
   panelEl.innerHTML =
@@ -1958,7 +1958,7 @@ function openEventFromLink(urlish){
 // Invite a friend to a night you're going to: share link carries your code.
 async function inviteFriendTo(ev){
   const url = shareUrlFor(ev);
-  const text = 'I’m going to ' + ev.name + ' on ' + formatDateReadable(ev.date) + '. Get on the guestlist with me via AGS — sign up with my link and you get bonus points 🖤';
+  const text = 'I’m going to ' + ev.name + ' on ' + formatDateReadable(ev.date) + '. Get on the guestlist with me via AGS. Sign up with my link and you get bonus points 🖤';
   try{
     if(navigator.share){ await navigator.share({ title: ev.name, text: text, url: url }); return; }
   } catch(err){ if(err && err.name === 'AbortError') return; }
@@ -2029,7 +2029,7 @@ function openEventSheet(ev){
   const past = isPastEvent(ev);
   let actions = '';
   if(past){
-    actions += '<div class="sheet__past-note">This event has already taken place — thanks to everyone who was on the list.</div>';
+    actions += '<div class="sheet__past-note">This party is over. Thanks to everyone who was on the list.</div>';
   } else {
     const sheetOnList = guestsOnList(ev);
     if(!noGuestlist && !soon && !closed && sheetOnList >= SOCIAL_PROOF_MIN){
@@ -2825,7 +2825,7 @@ document.getElementById('glForm').addEventListener('submit', async function(e){
 
   if(!currentUser){
     rememberEventAndLogin(selectedGuestlistEvent());
-    showAuthError('loginError', 'Log in or create an account to send your request — your details are kept.');
+    showAuthError('loginError', 'Log in or create an account to send your request. Your details are kept.');
     return;
   }
   if(!(await ensureProfileDone())) return; // profile first, so we can help you pick the right party
@@ -4206,7 +4206,7 @@ function setNotifyGateMode(mode){
     enableBtn.style.display = 'none';
     laterBtn.textContent = 'Got it';
   } else {
-    title.textContent = "Don't Miss Your Spot";
+    title.textContent = "Get a message when you're in";
     sub.textContent = "Turn on notifications and we'll tell you the moment you're approved. Without them you won't know until you check the app.";
     benefits.style.display = '';
     enableBtn.style.display = '';
@@ -4303,7 +4303,7 @@ document.getElementById('signupForm').addEventListener('submit', async function(
   }
   if(data.user && !data.session){
     // Email confirmation required before a session exists.
-    showAuthError('signupError', 'Account created — check your email to confirm before logging in.');
+    showAuthError('signupError', 'Account created. Check your email to confirm it, then log in.');
     return;
   }
   currentUser = data.user;
@@ -4364,7 +4364,7 @@ document.getElementById('signOutBtn').addEventListener('click', async function()
         body.innerHTML =
           '<div class="quick-sheet__eyebrow">Account deleted</div>' +
           '<div class="quick-sheet__title" id="quickTitle">Your account is gone</div>' +
-          '<p class="quick-sheet__note" style="margin-top:10px;">All your personal data has been removed. Thanks for partying with us — you’re always welcome back.</p>' +
+          '<p class="quick-sheet__note" style="margin-top:10px;">All your personal data has been removed. Thanks for partying with us. You’re always welcome back.</p>' +
           '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="delDone">Close</button></div>';
         document.getElementById('delDone').addEventListener('click', function(){ closeQuickSheet(); lockAppBehindGate(); });
       } catch(e){
@@ -4404,7 +4404,7 @@ async function loadMyRequests(silent){
       let note = '';
       if(statusLower === 'approved'){
         statusClass = ' is-approved';
-        note = "You're on the list — see you there! Approved requests can't be changed here; message us if something is wrong.";
+        note = "You're on the list, see you there! Approved requests can't be changed here. Message us if something is wrong.";
         const missing = Number(r.missing_guests) || 0;
         if(missing > 0){
           note = (missing === 1 ? '1 person' : missing + ' people') + ' from your group did not show up. -' + (missing * 2) + ' points.';
@@ -4432,12 +4432,12 @@ async function loadMyRequests(silent){
           note = 'You were marked as a no-show for this event.';
         }
       } else {
-        note = "Every request is personally reviewed. We'll let you know as soon as you're in.";
+        note = "We check every request ourselves. You'll hear from us as soon as you're in.";
       }
       const openUntil = new Date(r.event_date + 'T23:00:00').getTime();
       const stillOpen = Date.now() < openUntil;
       const canEdit = (statusLower === 'pending' || statusLower === 'approved') && stillOpen;
-      if(statusLower === 'approved' && stillOpen) note = "You're on the list — see you there! Friend can't make it? Swap names until the party starts.";
+      if(statusLower === 'approved' && stillOpen) note = "You're on the list, see you there! Friend can't make it? Swap names until the party starts.";
       const canInvite = canEdit;
       return (
         '<div class="request-card">' +
@@ -4883,7 +4883,7 @@ function enterGuestMode(){
     if(codeStep) setupMailButton(codeSentTo);
     btn.textContent = codeStep ? 'Log In' : 'Send Code';
     document.getElementById('codeNote').textContent = codeStep
-      ? 'We sent a login code to ' + codeSentTo + '. Enter it below — it can take a minute, check your spam too.'
+      ? 'We sent a login code to ' + codeSentTo + '. Enter it below. It can take a minute, check your spam too.'
       : 'No password needed. Enter your email and we\'ll send you a login code.';
     if(codeStep){ tokenEl.value = ''; setTimeout(function(){ tokenEl.focus(); }, 50); }
   }
@@ -5201,13 +5201,13 @@ function renderNextNight(){
     try{
       const { data, error } = await supabaseClient.rpc('cancel_guestlist_request', { p_request_id: r.id, p_event_id: ev ? ev.id : null });
       if(error || !data || !data.success) throw error || new Error((data && data.reason) || 'failed');
-      rel.textContent = 'Spot released — thanks for letting us know';
+      rel.textContent = 'Spot released, thanks for letting us know';
       if(ev){ try{ fetch(API_BASE + '/api/waitlist-notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event_id: ev.id }) }); } catch(e){} }
       AppSound.play('release');
       setTimeout(function(){ loadNextNight(); if(typeof loadMyRequests === 'function') loadMyRequests(); if(typeof loadLiveGuestlists === 'function') loadLiveGuestlists(); }, 1200);
     } catch(err){
       rel.disabled = false; rel.classList.remove('is-armed');
-      rel.textContent = 'Could not release — try again';
+      rel.textContent = 'Couldn't release it, try again';
     }
   });
 }
@@ -5273,7 +5273,7 @@ async function tryQuickRequest(ev){
   if(dup){
     const approved = String(dup.status || '').toLowerCase() === 'approved';
     body.innerHTML = head +
-      '<p class="quick-sheet__note">You already requested this night' + (approved ? ' and you’re on the list.' : ' — it’s under review.') + '</p>' +
+      '<p class="quick-sheet__note">You already requested this night' + (approved ? ' and you’re on the list.' : ' and we’re still checking it.') + '</p>' +
       '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="quickClose">OK</button></div>';
     openQuickSheet();
     document.getElementById('quickClose').addEventListener('click', closeQuickSheet);
@@ -5534,7 +5534,7 @@ async function makeStoryImage(ev){
 
   // Bottom: "I'm on the list"
   x.font = '500 italic 60px ' + serif; x.fillStyle = '#F5F5F5';
-  x.fillText('See you there —', W / 2, 1450);
+  x.fillText('See you there', W / 2, 1450);
   x.font = '600 128px ' + serif;
   const g2 = x.createLinearGradient(0, 1470, 0, 1600); g2.addColorStop(0, '#fff3cf'); g2.addColorStop(0.5, '#e6c875'); g2.addColorStop(1, '#b88a2e');
   x.fillStyle = g2; x.fillText('I’m on the list', W / 2, 1585);
@@ -5636,7 +5636,7 @@ function openTonight(force){
     const el = document.getElementById('tonightCount'); if(!el) return;
     const ms = ev ? eventStartTime(ev) - Date.now() : 0;
     if(ms > 0){ const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000); el.innerHTML = 'Doors in <strong>' + (h ? h + 'h ' : '') + m + 'm</strong>'; }
-    else el.innerHTML = '<strong>Doors are open</strong> — enjoy your night';
+    else el.innerHTML = '<strong>Doors are open.</strong> Enjoy your night';
   }
   tick(); clearInterval(tonightTimer); tonightTimer = setInterval(tick, 30000);
 }
@@ -5658,7 +5658,7 @@ function renderPointsStrip(points){
     '<div class="points-strip__top"><span class="points-strip__tier ' + t.current.className + '">' + t.current.name + '</span>' +
     '<span class="points-strip__pts"><strong>' + points + '</strong> pts</span></div>' +
     '<div class="points-strip__bar"><div style="width:' + pct + '%"></div></div>' +
-    '<div class="points-strip__next">' + (t.next ? (t.next.min - points) + ' pts to ' + t.next.name + ' · +10 for every night you’re on the list' : 'Top tier reached — VIP treatment') + '</div>';
+    '<div class="points-strip__next">' + (t.next ? (t.next.min - points) + ' pts to ' + t.next.name + ' · +10 for every night you’re on the list' : 'Top tier reached') + '</div>';
   box.hidden = false;
   box.onclick = function(){ switchTab('account'); };
   // Celebrate new points since the last visit on this device.
@@ -5802,7 +5802,7 @@ function bindPushAsk(root){
       AppSound.play('success');
       if(typeof renderPushNudges === 'function') renderPushNudges();
     } else {
-      box.innerHTML = '<p class="push-ask__text">No problem — you can turn them on later with the bell icon at the top.</p>';
+      box.innerHTML = '<p class="push-ask__text">No problem. You can turn them on later with the bell icon at the top.</p>';
     }
   });
 }
@@ -6111,7 +6111,7 @@ function openProfileQuiz(existing, opts){
     };
     const valid = function(){ return sel.genres.size && sel.night && sel.with && sel.often && sel.days.size && sel.budget; };
     el.innerHTML = '<div class="onb__inner"><small>Your profile</small><h2>Let’s find your parties</h2>' +
-      '<p>Six quick questions, so we always point you to the right night. Takes 30 seconds.</p>' +
+      '<p>Six quick questions. Takes 30 seconds.</p>' +
       '<div class="onb__label">Your music</div><div class="onb__chips">' + genres.map(function(g){ return '<button type="button" class="onb__chip' + (sel.genres.has(g) ? ' on' : '') + '" data-q="genres" data-v="' + esc(g) + '" data-m="1">♫ ' + esc(g) + '</button>'; }).join('') + '</div>' +
       '<div class="onb__label">What kind of night?</div>' + chips('night', PQ_OPTS.night, false) +
       '<div class="onb__label">Who do you go out with?</div>' + chips('with', PQ_OPTS.with, false) +
@@ -6189,9 +6189,9 @@ function renderPickCard(){
   const esc = function(v){ return String(v || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
   if(!MY_PQ.profile_done_at){
     el.hidden = false;
-    el.innerHTML = '<div class="pick-card__eyebrow">✨ Get your personal picks</div>' +
-      '<div class="pick-card__title">Tell us what you like</div>' +
-      '<div class="pick-card__why">Six quick questions and we’ll tell you which party fits you best.</div>' +
+    el.innerHTML = '<div class="pick-card__eyebrow">Picks for you</div>' +
+      '<div class="pick-card__title">What do you like?</div>' +
+      '<div class="pick-card__why">Answer six questions and we’ll show you the party that fits.</div>' +
       '<button type="button" class="btn btn--solid" data-act="quiz">Start</button>';
     return;
   }
@@ -7678,7 +7678,7 @@ function renderAccountExtras(){
   function buildSteps(){
     const card = Array.prototype.slice.call(document.querySelectorAll('#eventList .event-card')).find(function(c){ return visible(c) && !c.classList.contains('is-filtered-out'); });
     const list = [];
-    if(card) list.push({ el: card, scroll: true, title: 'This is where the parties are', text: 'Every night worth going to, with the flyer, venue and date. Tap a card for the line-up and all the details.' });
+    if(card) list.push({ el: card, scroll: true, title: 'This is where the parties are', text: 'Every party with flyer, venue and date. Tap one for the line-up.' });
     const req = card && card.querySelector('.event-card__req'); if(req) list.push({ el: req, scroll: true, title: 'Request your spot', text: 'One tap sends your guestlist request. Fill in your details once, after that it takes a second.' });
     const tools = card && card.querySelector('.event-card__tools'); if(tools) list.push({ el: tools, scroll: true, title: 'Save it, share it', text: 'Save a party for later, send it to your friends or add it to your calendar.' });
     const near = function(el){ const sc = window.pageYOffset || (document.scrollingElement && document.scrollingElement.scrollTop) || 0; return el.getBoundingClientRect().top + sc < 1800; };
