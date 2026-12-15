@@ -2258,6 +2258,40 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
 .acct-group .sound-toggle{ color:#E6C875; }
 .account-signout{ margin-top:22px; border-radius:14px; }
 .account-delete{ font-size:11px; opacity:.7; }
+
+/* ===== Rewards & Perks v2 ===== */
+.rw-ladder{ margin:18px 0 6px; padding:16px 16px 14px; border-radius:18px; border:1px solid rgba(230,200,117,.25); background:linear-gradient(135deg, rgba(40,28,12,.7), rgba(14,12,9,.92)); }
+.rw-ladder__track{ height:6px; border-radius:6px; background:rgba(255,255,255,.1); overflow:hidden; }
+.rw-ladder__track i{ display:block; height:100%; width:0; border-radius:6px; background:linear-gradient(90deg,#C68A4E,#C7CBD1 40%,#E6C875 70%,#D9A6F5); transition:width 1s cubic-bezier(.2,.8,.2,1); box-shadow:0 0 12px rgba(230,200,117,.5); }
+.rw-ladder__nodes{ display:flex; justify-content:space-between; margin-top:10px; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; }
+.rw-ladder__nodes .is-bronze{ color:#C68A4E; } .rw-ladder__nodes .is-silver{ color:#C7CBD1; } .rw-ladder__nodes .is-gold{ color:#E6C875; } .rw-ladder__nodes .is-vip{ color:#D9A6F5; }
+.rw-ladder__nodes span.is-here{ text-shadow:0 0 10px currentColor; }
+.rw-ladder__msg{ margin-top:12px; font-size:13.5px; color:#fff; }
+.rw-ladder__msg b{ color:#E6C875; }
+.rw-earn{ margin:14px 0 4px; padding:14px 16px; border-radius:18px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.025); }
+.rw-earn__title{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#C9A24A; font-weight:700; margin-bottom:8px; }
+.rw-earn__row{ display:flex; gap:12px; align-items:baseline; padding:7px 0; border-top:1px solid rgba(255,255,255,.06); font-size:13px; color:#E8E0CC; }
+.rw-earn__row:first-of-type{ border-top:0; }
+.rw-earn__row b{ flex:0 0 38px; font-family:var(--serif); font-size:20px; color:#7ee6bd; }
+.rw-earn__row.is-neg b{ color:#e58a96; }
+.tier-perk{ border-radius:18px; padding:16px; margin-top:12px; position:relative; border-color:rgba(255,255,255,.1); }
+.tier-perk.is-bronze{ background:linear-gradient(145deg, rgba(198,138,78,.14), rgba(10,9,8,.95) 60%); }
+.tier-perk.is-silver{ background:linear-gradient(145deg, rgba(199,203,209,.13), rgba(10,10,11,.95) 60%); }
+.tier-perk.is-gold{ background:linear-gradient(145deg, rgba(230,200,117,.16), rgba(12,10,6,.95) 60%); }
+.tier-perk.is-vip{ background:linear-gradient(145deg, rgba(217,166,245,.15), rgba(10,7,14,.95) 60%); }
+.tier-perk__name{ font-family:var(--serif); font-size:24px; font-weight:600; text-transform:none; letter-spacing:0; }
+.tier-perk__range{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#B9B9B9; }
+.tier-perk__list{ list-style:none; padding:0; margin:6px 0 0; font-size:13.5px; line-height:1.45; }
+.tier-perk__list li{ position:relative; padding:7px 0 7px 28px; }
+.tier-perk__list li::before{ content:""; position:absolute; left:2px; top:9px; width:16px; height:16px; background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B9B9B9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); }
+.tier-perk.is-reached .tier-perk__list li::before{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6C875' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E"); }
+.tier-perk.is-locked .tier-perk__list li{ color:#B9B9B9; }
+.tier-perk.is-current-tier{ border-color:#E6C875; box-shadow:0 0 0 1px #E6C875, 0 16px 40px -22px rgba(230,200,117,.7); }
+.tier-perk.is-current-tier::after{ content:"You are here"; position:absolute; top:-10px; right:14px; background:linear-gradient(100deg,#c9a24a,#f1dc9c 50%,#c9a24a); color:#1a1408; font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; padding:4px 10px; border-radius:999px; }
+.rw-details{ margin-top:16px; text-align:center; }
+.rw-details summary{ list-style:none; cursor:pointer; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#B9B9B9; padding:8px; }
+.rw-details summary::-webkit-details-marker{ display:none; }
+.rw-details p{ font-size:11.5px; color:#B9B9B9; line-height:1.5; margin:4px 8px 0; }
 </style>
 </head>
 <body class="is-gated">
@@ -2946,10 +2980,24 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
     <div class="sheet__body">
       <div class="sheet__date">MEMBERSHIP</div>
       <h2 class="sheet__name">Rewards &amp; Perks</h2>
-      <p class="sheet__desc">You get 10 points every time you&rsquo;re approved. More points, higher tier.</p>
+      <p class="sheet__desc">More points, higher tier. Each tier keeps the perks of the one before.</p>
 
-      <div class="tier-perk" id="tierPerk-bronze">
-        <div class="tier-perk__head"><span class="tier-perk__name is-bronze">Bronze</span><span class="tier-perk__range">0+ pts</span></div>
+      <div class="rw-ladder" id="rwLadder">
+        <div class="rw-ladder__track"><i id="rwFill"></i></div>
+        <div class="rw-ladder__nodes"><span class="is-bronze">Bronze</span><span class="is-silver">Silver</span><span class="is-gold">Gold</span><span class="is-vip">VIP</span></div>
+        <div class="rw-ladder__msg" id="rwMsg"></div>
+      </div>
+
+      <div class="rw-earn">
+        <div class="rw-earn__title">How you earn points</div>
+        <div class="rw-earn__row"><b>+10</b><span>Every night you&rsquo;re approved</span></div>
+        <div class="rw-earn__row"><b>+10</b><span>Rate a party you were at</span></div>
+        <div class="rw-earn__row"><b>+20</b><span>A friend you invite gets approved (they get +10)</span></div>
+        <div class="rw-earn__row is-neg"><b>&minus;2</b><span>For every person who doesn&rsquo;t show up from your request</span></div>
+      </div>
+
+      <div class="tier-perk is-bronze" id="tierPerk-bronze">
+        <div class="tier-perk__head"><span class="tier-perk__name is-bronze">Bronze</span><span class="tier-perk__range">From 0 points</span></div>
         <ul class="tier-perk__list">
           <li>Free guestlist for every public party</li>
           <li>10 points for every night you&rsquo;re on the list</li>
@@ -2957,37 +3005,34 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
         </ul>
       </div>
 
-      <div class="tier-perk" id="tierPerk-silver">
-        <div class="tier-perk__head"><span class="tier-perk__name is-silver">Silver</span><span class="tier-perk__range">50+ pts</span></div>
+      <div class="tier-perk is-silver" id="tierPerk-silver">
+        <div class="tier-perk__head"><span class="tier-perk__name is-silver">Silver</span><span class="tier-perk__range">From 50 points</span></div>
         <ul class="tier-perk__list">
-          <li>Everything in Bronze</li>
-          <li>🔒 Secret members-only parties</li>
-          <li>⚡ See new parties 48 hours before everyone else</li>
+          <li>Secret members-only parties</li>
+          <li>See new parties 48 hours early</li>
           <li>Your requests are reviewed first</li>
         </ul>
       </div>
 
-      <div class="tier-perk" id="tierPerk-gold">
-        <div class="tier-perk__head"><span class="tier-perk__name is-gold">Gold</span><span class="tier-perk__range">150+ pts</span></div>
+      <div class="tier-perk is-gold" id="tierPerk-gold">
+        <div class="tier-perk__head"><span class="tier-perk__name is-gold">Gold</span><span class="tier-perk__range">From 150 points</span></div>
         <ul class="tier-perk__list">
-          <li>Everything in Silver</li>
-          <li>🎟️ Guaranteed spot: the last places on every list are kept for Gold</li>
-          <li>✅ Instant approval, no waiting</li>
+          <li>Guaranteed spot: the last places on every list are kept for Gold</li>
+          <li>Instant approval, no waiting</li>
           <li>Your card turns gold</li>
         </ul>
       </div>
 
-      <div class="tier-perk" id="tierPerk-vip">
-        <div class="tier-perk__head"><span class="tier-perk__name is-vip">VIP</span><span class="tier-perk__range">300+ pts</span></div>
+      <div class="tier-perk is-vip" id="tierPerk-vip">
+        <div class="tier-perk__head"><span class="tier-perk__name is-vip">VIP</span><span class="tier-perk__range">From 300 points</span></div>
         <ul class="tier-perk__list">
-          <li>Everything in Gold</li>
-          <li>📞 Direct line to the AGS team for tables &amp; special requests</li>
+          <li>Direct line to the AGS team for tables and special requests</li>
           <li>Skip the line and a birthday drink at selected venues</li>
           <li>Invites to private nights</li>
         </ul>
       </div>
 
-      <p class="tier-perk__footnote">Instant approval pauses for 60 days after a no-show. Venue perks depend on the club. Perks are set by Amsterdam Guestlist Service and may change.</p>
+      <details class="rw-details"><summary>Details</summary><p>Instant approval pauses for 60 days after a no-show. Venue perks depend on the club. Perks are set by Amsterdam Guestlist Service and may change.</p></details>
     </div>
   </div>
 </div>

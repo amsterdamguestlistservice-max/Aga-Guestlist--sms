@@ -2622,6 +2622,24 @@ function openRewardsSheet(){
     const el = document.getElementById('tierPerk-' + tierClass.replace('is-', ''));
     if(el) el.classList.add('is-current-tier');
   }
+  (function(){
+    const names = ['bronze', 'silver', 'gold', 'vip'];
+    const pts = parseInt((document.getElementById('accountUserPointsValue') || {}).textContent, 10) || 0;
+    const info = getTierInfo(pts);
+    const idx = names.indexOf(info.current.name.toLowerCase());
+    names.forEach(function(n, i){
+      const el = document.getElementById('tierPerk-' + n); if(!el) return;
+      el.classList.toggle('is-reached', i <= idx); el.classList.toggle('is-locked', i > idx);
+    });
+    document.querySelectorAll('#rwLadder .rw-ladder__nodes span').forEach(function(sp, i){ sp.classList.toggle('is-here', i === idx); });
+    const prog = info.next ? (pts - info.current.min) / (info.next.min - info.current.min) : 1;
+    const frac = idx >= 3 ? 1 : (idx + Math.max(0, Math.min(1, prog))) / 3;
+    const msg = document.getElementById('rwMsg');
+    if(msg) msg.innerHTML = info.next
+      ? 'You&rsquo;re <b>' + info.current.name + '</b> with ' + pts + ' points. <b>' + (info.next.min - pts) + ' points</b> to ' + info.next.name + '.'
+      : 'You&rsquo;re <b>' + info.current.name + '</b> with ' + pts + ' points. Top tier reached.';
+    const fill = document.getElementById('rwFill'); if(fill){ fill.style.width = '0%'; setTimeout(function(){ fill.style.width = Math.round(frac * 100) + '%'; }, 120); }
+  })();
   document.getElementById('rewardsOverlay').classList.add('is-open');
   document.body.style.overflow = 'hidden';
 }
