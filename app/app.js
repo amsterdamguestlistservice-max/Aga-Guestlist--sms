@@ -3688,6 +3688,11 @@ function showAccountPanel(user){
   const meta = user.user_metadata || {};
   const fullName = ((meta.first_name || '') + ' ' + (meta.last_name || '')).trim();
   document.getElementById('accountUserName').textContent = fullName || 'Your Account';
+  (function(){
+    const t = document.getElementById('accountAvatarTxt'); if(!t) return;
+    const parts = String(fullName || (currentUser && currentUser.email) || '').trim().split(/\s+/).filter(Boolean);
+    t.textContent = ((parts[0] || 'A')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+  })();
   document.getElementById('accountUserEmail').textContent = user.email;
   if(user.created_at){
     const since = new Date(user.created_at);
@@ -3760,8 +3765,13 @@ async function loadMyPoints(){
         : 100) + '%';
     }
     tierProgress.textContent = tierInfo.next
-      ? (tierInfo.next.min - points) + ' pts to ' + tierInfo.next.name
-      : 'Top tier';
+      ? (tierInfo.next.min - points) + ' points to ' + tierInfo.next.name
+      : 'Top tier reached';
+    const ring = document.getElementById('accountUserTierRing');
+    if(ring){
+      const pct = tierInfo.next ? Math.max(0, Math.min(100, Math.round((points - tierInfo.current.min) / (tierInfo.next.min - tierInfo.current.min) * 100))) : 100;
+      requestAnimationFrame(function(){ ring.style.strokeDashoffset = String(100 - pct); });
+    }
 
     if(data && data.referral_code){
       MY_REF_CODE = data.referral_code;
@@ -4586,9 +4596,14 @@ async function loadMyRequests(silent){
       if(statusLower === 'approved' && stillOpen) note = "You're on the list, see you there! Friend can't make it? Swap names until the party starts.";
       const canInvite = canEdit;
       return (
-        '<div class="request-card">' +
-          '<div class="request-card__event">' + r.event_name + '</div>' +
-          '<div class="request-card__meta">' + r.event_venue + ' · ' + formatDate(r.event_date) + ' · ' + (r.total_guests > 1 ? r.total_guests + ' people' : 'just you') + '</div>' +
+        '<div class="request-card"' + (String(r.event_date).slice(0, 10) < todayAmsterdam() ? ' data-past="1"' : '') + '>' +
+          '<div class="request-card__top">' + (function(){
+            const e2 = findEventFor(r.event_name, r.event_date);
+            return (e2 && e2.image && !e2.flyerPending)
+              ? '<img class="request-card__thumb" src="' + escHtml(e2.image) + '" alt="" loading="lazy" decoding="async">'
+              : '<span class="request-card__thumb request-card__thumb--ph">' + escHtml(String(r.event_name || '?').charAt(0)) + '</span>';
+          })() + '<div><div class="request-card__event">' + r.event_name + '</div>' +
+          '<div class="request-card__meta">' + r.event_venue + ' · ' + formatDate(r.event_date) + ' · ' + (r.total_guests > 1 ? r.total_guests + ' people' : 'just you') + '</div></div></div>' +
           '<span class="request-card__status' + statusClass + '">' + statusLabel(statusRaw) + '</span>' +
           requestTimeline(r) +
           '<div class="request-card__note">' + note + '</div>' +
@@ -4599,6 +4614,15 @@ async function loadMyRequests(silent){
         '</div>'
       );
     }).join('');
+    (function(){
+      const old = list.querySelectorAll('.request-card[data-past]');
+      if(!old.length) return;
+      const det = document.createElement('details'); det.className = 'req-old';
+      det.innerHTML = '<summary><span>Earlier requests (' + old.length + ')</span></summary>';
+      det.open = old.length === list.querySelectorAll('.request-card').length;
+      old.forEach(function(c){ det.appendChild(c); });
+      list.appendChild(det);
+    })();
     myRequestsCache = {};
     data.forEach(function(r){ myRequestsCache[r.id] = r; });
     list.querySelectorAll('[data-edit-id]').forEach(function(btn){
