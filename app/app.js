@@ -3467,7 +3467,7 @@ function showAccountPanel(user){
   document.getElementById('authPanel').style.display = 'none';
   document.getElementById('accountPanel').style.display = 'block';
   document.getElementById('authHero').hidden = true;
-  document.getElementById('accountHeading').textContent = 'Welcome Back';
+  { const fn = (typeof myFirstName === 'function') ? myFirstName() : ''; document.getElementById('accountHeading').textContent = fn ? greetingWord() + ', ' + fn : 'Welcome Back'; }
   document.getElementById('accountSubhead').textContent = 'Your card, your requests and your settings.';
   try{ const asr = document.getElementById('appStoreRow'); if(asr) asr.hidden = IS_NATIVE; } catch(e){}
   try{ renderAccountExtras(); } catch(e){}
@@ -3537,6 +3537,7 @@ async function loadMyPoints(){
 
     const tierInfo = getTierInfo(points);
     document.querySelector('.member-card').className = 'member-card ' + tierInfo.current.className;
+    document.body.dataset.tier = tierInfo.current.className.replace('is-', '');
     tierBadge.textContent = tierInfo.current.name;
     const tierBar = document.getElementById('accountUserTierBar');
     if(tierBar){
@@ -5023,6 +5024,7 @@ function bindConfirm(box, r){
       const ok = document.createElement('div'); ok.className = 'next-night__confirmed'; ok.textContent = 'Confirmed \u2713 We\u2019ll expect you';
       b.replaceWith(ok);
       try{ AppSound.play('release'); }catch(e){}
+      try{ haptic('success'); }catch(e){}
     } catch(err){ b.disabled = false; b.textContent = 'I\u2019m coming \u2713'; }
   });
   // Opened from the reminder push: bring the button into view.
@@ -6823,7 +6825,7 @@ async function loadMemberMeta(){
   try{
     const { data } = await supabaseClient.rpc('my_member_meta');
     const row = Array.isArray(data) ? data[0] : data;
-    if(row){ MY_MEMBER_NO = row.member_no || null; MY_VERIFIED = !!row.verified; MY_CREATOR = !!row.creator; MY_BDAY_WEEK = !!row.birthday_week; }
+    if(row){ MY_MEMBER_NO = row.member_no || null; MY_VERIFIED = !!row.verified; MY_CREATOR = !!row.creator; MY_BDAY_WEEK = !!row.birthday_week; try{ renderAcctBday(); } catch(e){} }
     renderVerifiedBadge();
     loadMyBirthday();
   } catch(e){}
@@ -7475,7 +7477,7 @@ async function renderAcctFollows(){
   if(!wrap || !box) return;
   wrap.hidden = false;
   const list = Array.from(MY_FOLLOWS || []);
-  if(!list.length){ box.innerHTML = '<p class="acct-hint">Follow a venue from any party and you\u2019ll hear first when it adds a new one.</p>'; return; }
+  if(!list.length){ box.innerHTML = emptyStateHtml('\u2661', 'Nothing followed yet', 'Follow a venue from any party and you\u2019ll hear first when it adds a new one.', 'See parties', 'events'); bindEmptyState(box); return; }
   box.innerHTML = list.map(function(v){ return '<button type="button" class="acct-chip" data-unfollow="' + escHtml(v) + '">' + escHtml(v) + '</button>'; }).join('');
   box.querySelectorAll('[data-unfollow]').forEach(function(b){
     b.addEventListener('click', async function(){
@@ -7491,13 +7493,14 @@ async function renderAcctFollows(){
 async function renderAcctHistory(){
   const wrap = document.getElementById('acctHistoryWrap'), box = document.getElementById('acctHistory');
   if(!wrap || !box || !supabaseClient || !currentUser) return;
+  wrap.hidden = false; box.innerHTML = '<div class="skel acct-skel"></div><div class="skel acct-skel"></div>';
   try{
     const [reqs, rates] = await Promise.all([
       supabaseClient.from('guestlist_requests').select('id,event_name,event_date,status').lt('event_date', todayAmsterdam()).order('event_date', { ascending: false }).limit(12),
       supabaseClient.from('party_ratings').select('event_name,event_date,rating').limit(100)
     ]);
     const rows = (reqs.data || []).filter(function(r){ return String(r.status || '').trim().toLowerCase() === 'approved'; }).slice(0, 8);
-    if(!rows.length){ wrap.hidden = true; return; }
+    if(!rows.length){ box.innerHTML = emptyStateHtml('\u2728', 'Your nights live here', 'After your first party you\u2019ll see it here, with your rating.', 'See parties', 'events'); bindEmptyState(box); return; }
     const rated = {}; (rates.data || []).forEach(function(x){ rated[x.event_name + '|' + String(x.event_date || '').slice(0, 10)] = Number(x.rating) || 0; });
     box.innerHTML = rows.map(function(r){
       const k = r.event_name + '|' + String(r.event_date).slice(0, 10), n = rated[k] || 0;
@@ -7540,7 +7543,16 @@ function bindInviteShare(){
   if(navigator.share){ sh.addEventListener('click', function(){ navigator.share({ text: msg() }).catch(function(){}); }); }
   else { sh.style.display = 'none'; }
 }
+function renderAcctBday(){
+  const el = document.getElementById('acctBday');
+  if(!el) return;
+  if(!currentUser || typeof MY_BDAY_WEEK === 'undefined' || !MY_BDAY_WEEK){ el.hidden = true; el.innerHTML = ''; return; }
+  const fn = myFirstName();
+  el.innerHTML = '<b>\ud83c\udf82 Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b><span>Your guestlist requests go first all week. Have a great one.</span>';
+  el.hidden = false;
+}
 function renderAccountExtras(){
+  renderAcctBday();
   renderAcctNext();
   renderAcctFollows();
   renderAcctHistory();

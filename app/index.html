@@ -1203,6 +1203,21 @@ body{ background:#020202; }
 .auth-perks b{ font-size:11px; letter-spacing:.04em; color:var(--white); font-weight:600; margin-top:3px; }
 .auth-perks small{ font-size:10.5px; color:var(--muted); line-height:1.3; }
 .account-link[hidden]{ display:none; }
+/* premium touches */
+@keyframes card-rise{ from{ opacity:0; transform:perspective(900px) translateY(14px) scale(.97); } to{ opacity:1; transform:perspective(900px) translateY(0) scale(1); } }
+#accountPanel .member-card{ animation:card-rise .7s var(--ease) backwards; }
+@keyframes panel-rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
+.tab-panel.is-active{ animation:panel-rise .38s var(--ease); }
+body[data-tier="silver"] .avatar-btn{ border-color:#c7cbd1; box-shadow:0 0 0 3px rgba(199,203,209,.18); }
+body[data-tier="gold"] .avatar-btn{ border-color:#e6c875; box-shadow:0 0 0 3px rgba(230,200,117,.25), 0 0 18px rgba(230,200,117,.3); }
+body[data-tier="vip"] .avatar-btn{ border-color:#d9a6f5; box-shadow:0 0 0 3px rgba(217,166,245,.25), 0 0 20px rgba(217,166,245,.35); }
+body[data-tier="bronze"] .avatar-btn{ border-color:#c68a4e; }
+.acct-bday{ margin:16px 0 0; padding:16px; border-radius:16px; border:1px solid rgba(233,209,139,.55); background:linear-gradient(135deg, rgba(233,209,139,.18), rgba(201,162,74,.05)); }
+.acct-bday[hidden]{ display:none; }
+.acct-bday b{ display:block; font-family:var(--serif); font-size:20px; color:#f3e2b0; }
+.acct-bday span{ display:block; margin-top:4px; font-size:12.5px; color:rgba(255,255,255,.8); line-height:1.45; }
+.acct-skel{ height:58px; border-radius:12px; }
+@media (prefers-reduced-motion:reduce){ #accountPanel .member-card, .tab-panel.is-active{ animation:none; } }
 .acct-card{ margin:18px 0 0; padding:16px; border:1px solid rgba(201,162,74,.3); border-radius:16px; background:rgba(255,255,255,.02); }
 .acct-card__eyebrow{ font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:#cfae5e; margin-bottom:8px; }
 .acct-card__name{ font-family:var(--serif); font-size:24px; line-height:1.15; }
@@ -2365,6 +2380,7 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--gold
 
       <button type="button" class="rewards-link-btn" id="rewardsLinkBtn">View Rewards &amp; Perks →</button>
 
+      <div id="acctBday" class="acct-bday" hidden></div>
       <div id="acctNext" hidden></div>
 
       <details class="acct-points" id="acctPoints">
