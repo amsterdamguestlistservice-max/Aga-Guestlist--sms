@@ -2054,6 +2054,11 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
 /* sheets: rounded top */
 .sheet{ border-top-left-radius:24px; border-top-right-radius:24px; }
 .sheet__handle{ width:42px; background:rgba(255,255,255,.22); }
+
+/* Splash polish: marble backdrop, tagline */
+.splash__stage, .splash__word, .splash__line, .splash__quote{ position:relative; z-index:1; }
+.splash__quote{ margin-top:6px; font-family:var(--serif); font-style:italic; font-size:19px; letter-spacing:.04em; color:#E6C875; opacity:0; transform:translateY(8px); animation:spWord .9s ease 1.7s forwards; text-shadow:0 0 18px rgba(201,162,74,.45); }
+@media (prefers-reduced-motion: reduce){ .splash__quote{ animation:none !important; opacity:1; transform:none; } }
 </style>
 </head>
 <body class="is-gated">
@@ -2065,6 +2070,7 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
   </div>
   <div class="splash__word"><span>Amsterdam</span> <span>Guestlist</span> <span>Service</span></div>
   <div class="splash__line"></div>
+  <div class="splash__quote">Your night starts here.</div>
 </div>
 <script>try{ if(sessionStorage.getItem('ags_splash')) document.getElementById('splash').remove(); else sessionStorage.setItem('ags_splash','1'); }catch(e){}</script>
 <div class="club-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div>
