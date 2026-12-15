@@ -2026,9 +2026,36 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
 .event-card__cta, .event-card__req, .event-card__table{ min-height:46px; }
 .city-toggle__btn{ min-height:42px; }
 .btn{ min-height:46px; }
+
+/* ===== Look v298: line icons, marble, accent line, calmer flyer text, crown empty states, clearer tab bar, better contrast ===== */
+:root{ --muted:#B9B9B9; }
+.ico{ width:18px; height:18px; stroke:var(--gold-light); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+.row-ico{ display:inline-flex; align-items:center; gap:12px; }
+.auth-perks .ico{ width:22px; height:22px; }
+.sound-toggle__icon .ico{ width:16px; height:16px; }
+.sound-toggle[aria-pressed="false"] .sound-toggle__icon{ text-decoration:none; }
+/* marble behind page headings and the member card */
+.section-head{ position:relative; }
+.section-head::before{ content:""; position:absolute; inset:-10px -18px auto -18px; height:120px; background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .78 0 0 0 0 .45 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") center/220px; opacity:.5; -webkit-mask-image:linear-gradient(#000, transparent); mask-image:linear-gradient(#000, transparent); pointer-events:none; z-index:0; }
+.section-head > *{ position:relative; z-index:1; }
+.member-card::before{ background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .78 0 0 0 0 .45 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size:220px; mix-blend-mode:soft-light; opacity:.55; }
+/* thin gold line under page headings */
+@keyframes line-in{ from{ transform:scaleX(0); opacity:0; } to{ transform:scaleX(1); opacity:1; } }
+.section-head h1::after{ content:""; display:block; width:56px; height:1px; margin-top:12px; background:linear-gradient(90deg,var(--gold-light),transparent); transform-origin:left; animation:line-in .9s var(--ease) .15s both; }
+/* flyer cards: darker fade so the name reads on bright flyers */
+.event-card > .event-card__body{ background:linear-gradient(to top, rgba(5,4,3,.98) 0%, rgba(5,4,3,.9) 42%, rgba(5,4,3,.5) 76%, rgba(5,4,3,0) 100%); padding-top:96px; }
+/* crown in empty states */
+.empty-state__icon{ font-size:0; background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E6C875' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 18l-1-11 5.5 4L12 4l4.5 7L22 7l-1 11z'/%3E%3Cpath d='M4 21h16'/%3E%3C/svg%3E") center/28px no-repeat, radial-gradient(circle, rgba(201,162,74,.25), rgba(201,162,74,.04) 70%); }
+/* tab bar: gold bar on the active tab, quieter inactive tabs */
+.app-tabbar button{ color:rgba(255,255,255,.55); }
+.app-tabbar button.is-active::after{ content:""; position:absolute; left:28%; right:28%; top:0; height:2px; border-radius:0 0 2px 2px; background:linear-gradient(90deg,transparent,var(--gold-light),transparent); box-shadow:0 0 10px rgba(230,200,117,.6); }
+/* sheets: rounded top */
+.sheet{ border-top-left-radius:24px; border-top-right-radius:24px; }
+.sheet__handle{ width:42px; background:rgba(255,255,255,.22); }
 </style>
 </head>
 <body class="is-gated">
+<script>(function(){try{var st=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone||/AGSNative|Capacitor/i.test(navigator.userAgent);if(!st)return;var d=document.createElement('div');d.className='splash';d.innerHTML='<div class="splash__logo"><img src="icon-192.png" alt="" width="110" height="110"></div>';document.body.appendChild(d);var k=function(){d.classList.add('is-gone');setTimeout(function(){d.remove();},600);};window.addEventListener('load',function(){setTimeout(k,500);});setTimeout(k,1500);}catch(e){}})();</script>
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash__stage">
     <span class="splash__ring"></span><span class="splash__ring2"></span><span class="splash__sweep"></span>
@@ -2288,9 +2315,9 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
     <!-- Signed out: sign up / log in -->
     <div id="authPanel" class="form-wrap">
       <ul class="auth-perks" aria-label="What you get with an account">
-        <li><span aria-hidden="true">🔑</span><b>Request guestlist</b><small>One tap per party</small></li>
-        <li><span aria-hidden="true">⭐</span><b>Rewards</b><small>Points &amp; perks</small></li>
-        <li><span aria-hidden="true">🛡️</span><b>Safe night</b><small>Ride home, one tap</small></li>
+        <li><span aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-8M16 6l3 3M14 8l2 2"/></svg></span><b>Request guestlist</b><small>One tap per party</small></li>
+        <li><span aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span><b>Rewards</b><small>Points &amp; perks</small></li>
+        <li><span aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 7.7-7 9.5-4-1.8-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></span><b>Safe night</b><small>Ride home, one tap</small></li>
       </ul>
       <div class="auth-switch">
         <button type="button" class="auth-switch__btn is-active" id="authTabLogin">Log In</button>
@@ -2482,13 +2509,13 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
       </div>
 
       <h2 class="account-section">More</h2>
-      <a class="account-link" id="innerCircleRow" href="https://chat.whatsapp.com/LxMQwsnah2b5oe9WRdOFAw?s=cl&amp;p=i&amp;mlu=4&amp;ilr=4&amp;iam=2" target="_blank" rel="noopener"><span>🖤 Join the Inner Circle</span><span aria-hidden="true">→</span></a>
-      <a class="account-link" id="appStoreRow" href="https://apps.apple.com/app/amsterdam-guestlist-service/id6835197252" target="_blank" rel="noopener" hidden><span>📱 Get the iPhone app</span><span aria-hidden="true">→</span></a>
+      <a class="account-link" id="innerCircleRow" href="https://chat.whatsapp.com/LxMQwsnah2b5oe9WRdOFAw?s=cl&amp;p=i&amp;mlu=4&amp;ilr=4&amp;iam=2" target="_blank" rel="noopener"><span class="row-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.6-9-9.2C1.7 7.2 4 4 7.2 4c1.9 0 3.4 1 4.8 2.8C13.4 5 14.9 4 16.8 4 20 4 22.3 7.2 21 10.8 19 15.4 12 20 12 20z"/></svg>Join the Inner Circle</span><span aria-hidden="true">→</span></a>
+      <a class="account-link" id="appStoreRow" href="https://apps.apple.com/app/amsterdam-guestlist-service/id6835197252" target="_blank" rel="noopener" hidden><span class="row-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Get the iPhone app</span><span aria-hidden="true">→</span></a>
       <button type="button" class="account-link" data-open-about><span>About AGS &amp; how it works</span><span aria-hidden="true">→</span></button>
       <button type="button" class="account-link" id="openContactBtn"><span>Tables, Inner Circle &amp; contact</span><span aria-hidden="true">→</span></button>
-      <button type="button" class="account-link" id="openSafeBtn"><span>🛡️ Safe night</span><span aria-hidden="true">→</span></button>
+      <button type="button" class="account-link" id="openSafeBtn"><span class="row-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 7.7-7 9.5-4-1.8-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Safe night</span><span aria-hidden="true">→</span></button>
       <h2 class="account-section">Settings</h2>
-      <button type="button" class="sound-toggle" id="pushToggle" aria-pressed="false" hidden><span class="sound-toggle__icon" aria-hidden="true">🔔</span><span id="pushToggleLabel">Notifications</span></button>
+      <button type="button" class="sound-toggle" id="pushToggle" aria-pressed="false" hidden><span class="sound-toggle__icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg></span><span id="pushToggleLabel">Notifications</span></button>
       <button type="button" class="sound-toggle" id="soundToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">♪</span><span id="soundToggleLabel">App sounds: On</span></button>
       <button type="button" class="sound-toggle" id="emailUpdatesToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">&#9993;</span><span id="emailUpdatesLabel">Email updates: On</span></button>
       <button type="button" class="account-signout" id="signOutBtn">Sign Out</button>
