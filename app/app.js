@@ -3470,6 +3470,7 @@ function showAccountPanel(user){
   document.getElementById('accountHeading').textContent = 'Welcome Back';
   document.getElementById('accountSubhead').textContent = 'Your card, your requests and your settings.';
   try{ const asr = document.getElementById('appStoreRow'); if(asr) asr.hidden = IS_NATIVE; } catch(e){}
+  try{ renderAccountExtras(); } catch(e){}
   const meta = user.user_metadata || {};
   const fullName = ((meta.first_name || '') + ' ' + (meta.last_name || '')).trim();
   document.getElementById('accountUserName').textContent = fullName || 'Your Account';
@@ -4985,6 +4986,7 @@ async function loadNextNight(){
     nextNightRows = (cached || []).filter(function(r){ return String(r.event_date).slice(0, 10) >= todayAmsterdam(); });
   }
   renderNextNight();
+  try{ renderAcctNext(); } catch(e){}
   try{ updateEventsHeadline(); } catch(e){}
   try{ maybeCelebrateApproval(); } catch(e){}
   if(typeof openTonight === 'function') openTonight(false);
@@ -7440,3 +7442,108 @@ function dropRequest(){
     saveRequestToAccount = async function(){ const r = await orig.apply(this, arguments); if(r && DROP && DROP.claim_state === 'held') setTimeout(loadDrop, 1200); return r; };
   } catch(e){}
 })();
+
+
+/* ================================================================
+   ACCOUNT EXTRAS: next party, following, past nights, invite sharing,
+   notifications switch.
+   ================================================================ */
+function acctDateLabel(d){
+  try{ return new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch(e){ return String(d || ''); }
+}
+function renderAcctNext(){
+  const box = document.getElementById('acctNext');
+  if(!box) return;
+  const r = (typeof nextNightRows !== 'undefined' && nextNightRows && nextNightRows[0]) || null;
+  if(!r || !currentUser){ box.hidden = true; box.innerHTML = ''; return; }
+  const st = String(r.status || 'Pending').trim().toLowerCase();
+  const guests = Math.max(1, Number(r.total_guests) || 1);
+  const venue = String(r.event_venue || '').split('·')[0].trim();
+  const days = Math.round((new Date(String(r.event_date).slice(0, 10) + 'T12:00:00') - new Date(todayAmsterdam() + 'T12:00:00')) / 864e5);
+  const when = days <= 0 ? 'Tonight' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days';
+  box.className = 'acct-card';
+  box.innerHTML = '<div class="acct-card__eyebrow">Your next party</div>' +
+    '<div class="acct-card__name">' + escHtml(r.event_name) + '</div>' +
+    '<div class="acct-card__meta">' + escHtml(acctDateLabel(r.event_date)) + (venue ? ' · ' + escHtml(venue) : '') + ' · ' + (guests > 1 ? guests + ' guests' : 'Just you') + '</div>' +
+    '<div class="acct-card__row"><span class="acct-pill' + (st === 'approved' ? ' is-approved' : '') + '">' + (st === 'approved' ? 'You\u2019re on the list' : 'Request pending') + '</span><strong>' + when + '</strong></div>' +
+    confirmHtml(r, '');
+  box.hidden = false;
+  try{ bindConfirm(box, r); } catch(e){}
+}
+async function renderAcctFollows(){
+  const wrap = document.getElementById('acctFollowsWrap'), box = document.getElementById('acctFollows');
+  if(!wrap || !box) return;
+  wrap.hidden = false;
+  const list = Array.from(MY_FOLLOWS || []);
+  if(!list.length){ box.innerHTML = '<p class="acct-hint">Follow a venue from any party and you\u2019ll hear first when it adds a new one.</p>'; return; }
+  box.innerHTML = list.map(function(v){ return '<button type="button" class="acct-chip" data-unfollow="' + escHtml(v) + '">' + escHtml(v) + '</button>'; }).join('');
+  box.querySelectorAll('[data-unfollow]').forEach(function(b){
+    b.addEventListener('click', async function(){
+      const v = b.getAttribute('data-unfollow');
+      b.disabled = true;
+      const res = await supabaseClient.from('venue_follows').delete().eq('user_id', currentUser.id).eq('venue', v);
+      if(res.error){ b.disabled = false; return; }
+      MY_FOLLOWS.delete(v);
+      renderAcctFollows();
+    });
+  });
+}
+async function renderAcctHistory(){
+  const wrap = document.getElementById('acctHistoryWrap'), box = document.getElementById('acctHistory');
+  if(!wrap || !box || !supabaseClient || !currentUser) return;
+  try{
+    const [reqs, rates] = await Promise.all([
+      supabaseClient.from('guestlist_requests').select('id,event_name,event_date,status').lt('event_date', todayAmsterdam()).order('event_date', { ascending: false }).limit(12),
+      supabaseClient.from('party_ratings').select('event_name,event_date,rating').limit(100)
+    ]);
+    const rows = (reqs.data || []).filter(function(r){ return String(r.status || '').trim().toLowerCase() === 'approved'; }).slice(0, 8);
+    if(!rows.length){ wrap.hidden = true; return; }
+    const rated = {}; (rates.data || []).forEach(function(x){ rated[x.event_name + '|' + String(x.event_date || '').slice(0, 10)] = Number(x.rating) || 0; });
+    box.innerHTML = rows.map(function(r){
+      const k = r.event_name + '|' + String(r.event_date).slice(0, 10), n = rated[k] || 0;
+      return '<div class="acct-history__row"><div><b>' + escHtml(r.event_name) + '</b><small>' + escHtml(acctDateLabel(r.event_date)) + '</small></div>' +
+        (n ? '<span class="acct-history__stars" aria-label="' + n + ' of 5">' + '\u2605'.repeat(n) + '\u2606'.repeat(Math.max(0, 5 - n)) + '</span>' : '<span class="acct-history__stars is-none">Not rated</span>') + '</div>';
+    }).join('');
+    wrap.hidden = false;
+  } catch(e){ wrap.hidden = true; }
+}
+async function renderPushToggle(){
+  const b = document.getElementById('pushToggle'), l = document.getElementById('pushToggleLabel');
+  if(!b || !l) return;
+  let on = false, can = false;
+  try{ await nativePermReady; } catch(e){}
+  try{
+    if(NATIVE_PUSH){ can = true; on = !!nativePushOn; }
+    else if(pushSupported){ can = true; on = await isPushOn(); }
+  } catch(e){}
+  if(!can){ b.hidden = true; return; }
+  b.hidden = false;
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  l.textContent = 'Notifications: ' + (on ? 'On' : 'Off');
+  if(!b.dataset.bound){
+    b.dataset.bound = '1';
+    b.addEventListener('click', async function(){
+      b.disabled = true;
+      try{ await togglePush(); } catch(e){}
+      b.disabled = false;
+      renderPushToggle(); try{ renderPushNudges(); } catch(e){}
+    });
+  }
+}
+function bindInviteShare(){
+  const card = document.getElementById('referralCard');
+  const wa = document.getElementById('referralWhatsapp'), sh = document.getElementById('referralShare');
+  if(!card || !wa || wa.dataset.bound) return;
+  wa.dataset.bound = '1';
+  function msg(){ return 'Join me on Amsterdam Guestlist Service, the app for Amsterdam nightlife: ' + (card.dataset.link || SITE_URL + '/app/'); }
+  wa.addEventListener('click', function(){ window.open('https://wa.me/?text=' + encodeURIComponent(msg()), '_blank', 'noopener'); });
+  if(navigator.share){ sh.addEventListener('click', function(){ navigator.share({ text: msg() }).catch(function(){}); }); }
+  else { sh.style.display = 'none'; }
+}
+function renderAccountExtras(){
+  renderAcctNext();
+  renderAcctFollows();
+  renderAcctHistory();
+  renderPushToggle();
+  bindInviteShare();
+}
