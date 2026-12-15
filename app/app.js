@@ -1234,7 +1234,7 @@ async function loadProof(){
   } catch(e){}
 }
 function proofHtml(ev){
-  const r = PROOF.ratings[ev.name], t = PROOF.trending[ev.id];
+  const r = PROOF.ratings[ev.name] || (ev.name === 'Zenda' ? PROOF.ratings['House of Zenda'] : null), t = PROOF.trending[ev.id]; // same party, earlier name
   const out = [];
   if(r && r.n >= 2) out.push('<span class="is-star">★ ' + Number(r.avg).toFixed(1) + ' · ' + r.n + ' guests</span>');
   if(t) out.push('<span class="is-hot">🔥 ' + t + ' looking today</span>');
