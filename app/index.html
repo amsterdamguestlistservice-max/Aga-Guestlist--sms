@@ -2111,6 +2111,12 @@ body{ line-height:1.5; -webkit-font-smoothing:antialiased; font-variant-numeric:
 .coach__back[hidden]{ display:none; }
 .coach__next{ height:44px; padding:0 26px; border-radius:999px; border:0; background:linear-gradient(135deg,#f6e7b0,#C9A24A 45%,#a8842c); color:#120d03; font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; }
 @media (prefers-reduced-motion: reduce){ .coach__hole{ transition:none; } .coach.is-swap .coach__bubble > *{ animation:none; } }
+
+/* Tour: smoother moves (fade, then glide) */
+.coach__bubble{ transition:opacity .25s ease; }
+.coach.is-moving .coach__bubble{ opacity:0; }
+.coach.is-scrolling .coach__hole{ opacity:0 !important; }
+.coach__hole{ transition:top .6s cubic-bezier(.22,.8,.2,1), left .6s cubic-bezier(.22,.8,.2,1), width .6s cubic-bezier(.22,.8,.2,1), height .6s cubic-bezier(.22,.8,.2,1), opacity .35s ease; }
 </style>
 </head>
 <body class="is-gated">

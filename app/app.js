@@ -7687,36 +7687,62 @@ function renderAccountExtras(){
   }
   let tick = null;
   // Bring the target into a good spot (jump, no smooth scroll), clear of the sticky header. Re-checked a few times because the page can still be shifting while it renders.
-  function align(st, force){
-    if(!st.el || !st.scroll || !document.contains(st.el)) return;
+  function align(st, force, smooth){
+    if(!st.el || !st.scroll || !document.contains(st.el)) return false;
     try{
       const hdr = document.querySelector('.app-header'), hb = hdr ? hdr.getBoundingClientRect().bottom : 70;
       const r0 = st.el.getBoundingClientRect(), vh = window.innerHeight;
       const want = st.scroll === 'top' ? hb + 14 : Math.max(hb + 14, (vh - r0.height) / 2 - 60);
       const ok = r0.top >= hb + 4 && r0.bottom <= vh - 150;
-      if(ok && !force) return;
-      if(Math.abs(r0.top - want) < 24) return;
+      if(ok && !force) return false;
+      if(Math.abs(r0.top - want) < 24) return false;
       let sc = st.el.parentElement;
       while(sc && sc !== document.body && sc !== document.documentElement){ const o = getComputedStyle(sc).overflowY; if((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 4) break; sc = sc.parentElement; }
       if(!sc || sc === document.body || sc === document.documentElement) sc = document.scrollingElement || document.documentElement;
-      sc.scrollTo({ top: Math.max(0, sc.scrollTop + r0.top - want), left: 0, behavior: 'instant' });
-    }catch(e){ try{ st.el.scrollIntoView(); }catch(e2){} }
+      sc.scrollTo({ top: Math.max(0, sc.scrollTop + r0.top - want), left: 0, behavior: smooth ? 'smooth' : 'instant' });
+      return true;
+    }catch(e){ try{ st.el.scrollIntoView(); }catch(e2){} return false; }
   }
-  function render(){
-    const st = steps[step];
-    root.querySelector('.coach__title').textContent = st.title;
-    root.querySelector('.coach__text').textContent = st.text;
-    const qt = root.querySelector('.coach__quote'); qt.textContent = st.quote || ''; qt.hidden = !st.quote;
-    root.querySelector('.coach__count').textContent = (step + 1) + ' / ' + steps.length;
-    root.querySelector('.coach__next').textContent = st.last ? 'Let\u2019s go' : 'Next';
-    root.querySelector('.coach__back').hidden = step === 0;
-    root.querySelector('.coach__skip').hidden = !!st.last;
-    root.classList.remove('is-swap'); void root.offsetWidth; root.classList.add('is-swap');
-    document.body.classList.toggle('tabbar-hidden', false);
-    align(st, true);
-    clearInterval(tick); let n = 0;
-    tick = setInterval(function(){ if(!root){ clearInterval(tick); return; } n++; align(st, n < 12); place(); if(n > 40) clearInterval(tick); }, 200);
-    setTimeout(place, 40);
+  let seq = 0;
+  // Wait until the page has stopped scrolling (smooth scroll), then continue.
+  function settle(my, cb){
+    const se = document.scrollingElement || document.documentElement; let last = -1, same = 0, t0 = Date.now();
+    (function poll(){
+      if(my !== seq || !root) return;
+      const y = se.scrollTop; same = (y === last) ? same + 1 : 0; last = y;
+      if(same >= 3 || Date.now() - t0 > 1100) cb(); else setTimeout(poll, 60);
+    })();
+  }
+  function render(first){
+    const st = steps[step], my = ++seq;
+    clearInterval(tick);
+    root.classList.add('is-moving');
+    const apply = function(){
+      root.querySelector('.coach__title').textContent = st.title;
+      root.querySelector('.coach__text').textContent = st.text;
+      const qt = root.querySelector('.coach__quote'); qt.textContent = st.quote || ''; qt.hidden = !st.quote;
+      root.querySelector('.coach__count').textContent = (step + 1) + ' / ' + steps.length;
+      root.querySelector('.coach__next').textContent = st.last ? 'Let\u2019s go' : 'Next';
+      root.querySelector('.coach__back').hidden = step === 0;
+      root.querySelector('.coach__skip').hidden = !!st.last;
+    };
+    setTimeout(function(){
+      if(my !== seq || !root) return;
+      apply();
+      document.body.classList.remove('tabbar-hidden');
+      const scrolled = align(st, true, !first);
+      if(scrolled) root.classList.add('is-scrolling');
+      settle(my, function(){
+        place();
+        root.classList.remove('is-scrolling');
+        setTimeout(function(){
+          if(my !== seq || !root) return;
+          root.classList.remove('is-moving', 'is-swap'); void root.offsetWidth; root.classList.add('is-swap');
+          let n = 0;
+          tick = setInterval(function(){ if(!root){ clearInterval(tick); return; } n++; if(n < 12) align(st, false, false); place(); if(n > 40) clearInterval(tick); }, 250);
+        }, 60);
+      });
+    }, first ? 0 : 230);
     try{ haptic('light'); }catch(e){}
   }
   function end(){
@@ -7754,7 +7780,7 @@ function renderAccountExtras(){
       const watch = setInterval(function(){ if(!root){ clearInterval(watch); return; } if(blocked()){ clearInterval(watch); end(); } }, 600);
       window.addEventListener('resize', place);
       requestAnimationFrame(function(){ root.classList.add('is-open'); });
-      step = 0; render();
+      step = 0; render(true);
     }, 250);
   };
   const btn = document.getElementById('startTourBtn');
