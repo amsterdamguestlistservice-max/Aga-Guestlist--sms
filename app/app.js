@@ -5207,7 +5207,7 @@ function renderNextNight(){
       setTimeout(function(){ loadNextNight(); if(typeof loadMyRequests === 'function') loadMyRequests(); if(typeof loadLiveGuestlists === 'function') loadLiveGuestlists(); }, 1200);
     } catch(err){
       rel.disabled = false; rel.classList.remove('is-armed');
-      rel.textContent = 'Couldn't release it, try again';
+      rel.textContent = 'Could not release it, try again';
     }
   });
 }
