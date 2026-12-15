@@ -7643,7 +7643,22 @@ function renderAccountExtras(){
    and can be replayed from Account.
    ================================================================ */
 (function initAppTour(){
+  // Full-screen first-run steps the tour must never sit on top of.
+  const BLOCKERS = '#profileQuiz, #freeIntro.is-open, .free-intro.is-open, .tour.is-open, .onb.is-in, .sheet-overlay.is-open, .story-viewer.is-open, .week-intro.is-open, .week-intro.is-shown, #weekIntro';
   let root = null, step = 0, steps = [], busy = false;
+  // True while any other full-screen layer (intro, quiz, notification ask, week intro, story...) is on screen.
+  function blocked(){
+    if(document.querySelector(BLOCKERS)) return true;
+    const kids = document.body.children;
+    for(let i = 0; i < kids.length; i++){
+      const el = kids[i]; if(el === root || el.tagName === 'SCRIPT' || el.classList.contains('app-tabbar')) continue;
+      const cs = getComputedStyle(el);
+      if(cs.position !== 'fixed' || cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.5) continue;
+      const r = el.getBoundingClientRect();
+      if(r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.6 && cs.pointerEvents !== 'none') return true;
+    }
+    return false;
+  }
   const q = function(sel){ return document.querySelector(sel); };
   const visible = function(el){ if(!el) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && !el.closest('[hidden]'); };
   function buildSteps(){
@@ -7652,13 +7667,15 @@ function renderAccountExtras(){
     if(card) list.push({ el: card, scroll: true, title: 'This is where the parties are', text: 'Every night worth going to, with the flyer, venue and date. Tap a card for the line-up and all the details.' });
     const req = card && card.querySelector('.event-card__req'); if(req) list.push({ el: req, scroll: true, title: 'Request your spot', text: 'One tap sends your guestlist request. Fill in your details once, after that it takes a second.' });
     const tools = card && card.querySelector('.event-card__tools'); if(tools) list.push({ el: tools, scroll: true, title: 'Save it, share it', text: 'Save a party for later, send it to your friends or add it to your calendar.' });
-    const search = q('.event-search'); if(visible(search)) list.push({ el: search, scroll: 'top', title: 'Find your night', text: 'Search a party or venue, or filter on this weekend, guestlist and tickets.' });
-    const city = q('#cityToggle'); if(visible(city)) list.push({ el: city, scroll: 'top', title: 'Pick your city', text: 'Switch between Amsterdam, Rotterdam and New Year\u2019s Eve.' });
+    const near = function(el){ const sc = window.pageYOffset || (document.scrollingElement && document.scrollingElement.scrollTop) || 0; return el.getBoundingClientRect().top + sc < 1800; };
+    const search = q('.event-search'); if(visible(search) && near(search)) list.push({ el: search, scroll: 'top', title: 'Find your night', text: 'Search a party or venue, or filter on this weekend, guestlist and tickets.' });
+    const city = q('#cityToggle'); if(visible(city) && near(city)) list.push({ el: city, scroll: 'top', title: 'Pick your city', text: 'Switch between Amsterdam, Rotterdam and New Year\u2019s Eve.' });
     const acc = q('.app-tabbar button[data-tab="account"]'); if(visible(acc)) list.push({ el: acc, tabbar: true, title: 'Your account', text: 'Your member card, points, requests and settings. Every night you go earns points, and you can replay this tour here anytime.' });
     list.push({ el: null, title: 'That\u2019s it. See you on the list.', text: 'Request a spot for a party you like. Questions? Message us anytime.', quote: 'Your night starts here.', last: true });
     return list;
   }
   function place(){
+    if(!root) return;
     const st = steps[step], hole = root.querySelector('.coach__hole'), bub = root.querySelector('.coach__bubble');
     if(!st.el){ hole.style.opacity = 0; bub.dataset.pos = 'mid'; return; }
     const r = st.el.getBoundingClientRect(), pad = 8;
@@ -7667,6 +7684,23 @@ function renderAccountExtras(){
     hole.style.width = Math.min(window.innerWidth - 12, r.width + pad * 2) + 'px'; hole.style.height = (r.height + pad * 2) + 'px';
     hole.style.borderRadius = (st.tabbar ? 22 : 18) + 'px';
     bub.dataset.pos = (r.top + r.height / 2) > window.innerHeight * 0.52 ? 'top' : 'bottom';
+  }
+  let tick = null;
+  // Bring the target into a good spot (jump, no smooth scroll), clear of the sticky header. Re-checked a few times because the page can still be shifting while it renders.
+  function align(st, force){
+    if(!st.el || !st.scroll || !document.contains(st.el)) return;
+    try{
+      const hdr = document.querySelector('.app-header'), hb = hdr ? hdr.getBoundingClientRect().bottom : 70;
+      const r0 = st.el.getBoundingClientRect(), vh = window.innerHeight;
+      const want = st.scroll === 'top' ? hb + 14 : Math.max(hb + 14, (vh - r0.height) / 2 - 60);
+      const ok = r0.top >= hb + 4 && r0.bottom <= vh - 150;
+      if(ok && !force) return;
+      if(Math.abs(r0.top - want) < 24) return;
+      let sc = st.el.parentElement;
+      while(sc && sc !== document.body && sc !== document.documentElement){ const o = getComputedStyle(sc).overflowY; if((o === 'auto' || o === 'scroll') && sc.scrollHeight > sc.clientHeight + 4) break; sc = sc.parentElement; }
+      if(!sc || sc === document.body || sc === document.documentElement) sc = document.scrollingElement || document.documentElement;
+      sc.scrollTo({ top: Math.max(0, sc.scrollTop + r0.top - want), left: 0, behavior: 'instant' });
+    }catch(e){ try{ st.el.scrollIntoView(); }catch(e2){} }
   }
   function render(){
     const st = steps[step];
@@ -7679,11 +7713,10 @@ function renderAccountExtras(){
     root.querySelector('.coach__skip').hidden = !!st.last;
     root.classList.remove('is-swap'); void root.offsetWidth; root.classList.add('is-swap');
     document.body.classList.toggle('tabbar-hidden', false);
-    if(st.el && st.scroll){
-      try{ st.el.scrollIntoView({ block: st.scroll === 'top' ? 'start' : 'center', behavior: 'auto' }); }catch(e){}
-      if(st.scroll === 'top'){ try{ window.scrollBy(0, -90); }catch(e){} }
-    }
-    setTimeout(place, 60); setTimeout(place, 320);
+    align(st, true);
+    clearInterval(tick); let n = 0;
+    tick = setInterval(function(){ if(!root){ clearInterval(tick); return; } n++; align(st, n < 12); place(); if(n > 40) clearInterval(tick); }, 200);
+    setTimeout(place, 40);
     try{ haptic('light'); }catch(e){}
   }
   function end(){
@@ -7695,11 +7728,18 @@ function renderAccountExtras(){
     document.body.style.overflow = '';
   }
   function go(n){ if(n >= steps.length){ end(); return; } step = Math.max(0, n); render(); }
-  window.startAppTour = function(){
-    if(root) return;
+  let starting = false, polling = false;
+  window.startAppTour = function(tries){
+    if(root || starting) return;
+    if(polling && typeof tries !== 'number') return;
+    // Never on top of the profile quiz or another full-screen step: wait until that is done.
+    const blocker = blocked();
+    if(blocker){ const n = (typeof tries === 'number' ? tries : 0); polling = true; if(n < 600) setTimeout(function(){ window.startAppTour(n + 1); }, 500); else polling = false; return; }
+    polling = false; starting = true;
     try{ if(typeof switchTab === 'function') switchTab('events'); }catch(e){}
     try{ window.scrollTo(0, 0); }catch(e){}
     setTimeout(function(){
+      starting = false; if(root) return;
       steps = buildSteps(); if(steps.length < 2) return;
       root = document.createElement('div'); root.className = 'coach'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'App tour');
       root.innerHTML = '<div class="coach__hole"></div>' +
@@ -7710,6 +7750,8 @@ function renderAccountExtras(){
       root.querySelector('.coach__next').addEventListener('click', function(){ go(step + 1); });
       root.querySelector('.coach__back').addEventListener('click', function(){ go(step - 1); });
       root.querySelector('.coach__skip').addEventListener('click', end);
+      // If a full-screen step (profile quiz) opens while the tour runs, step aside.
+      const watch = setInterval(function(){ if(!root){ clearInterval(watch); return; } if(blocked()){ clearInterval(watch); end(); } }, 600);
       window.addEventListener('resize', place);
       requestAnimationFrame(function(){ root.classList.add('is-open'); });
       step = 0; render();
