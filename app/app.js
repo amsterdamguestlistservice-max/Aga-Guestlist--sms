@@ -3468,7 +3468,8 @@ function showAccountPanel(user){
   document.getElementById('accountPanel').style.display = 'block';
   document.getElementById('authHero').hidden = true;
   document.getElementById('accountHeading').textContent = 'Welcome Back';
-  document.getElementById('accountSubhead').textContent = 'Here are your guestlist requests.';
+  document.getElementById('accountSubhead').textContent = 'Your card, your requests and your settings.';
+  try{ const asr = document.getElementById('appStoreRow'); if(asr) asr.hidden = IS_NATIVE; } catch(e){}
   const meta = user.user_metadata || {};
   const fullName = ((meta.first_name || '') + ' ' + (meta.last_name || '')).trim();
   document.getElementById('accountUserName').textContent = fullName || 'Your Account';
