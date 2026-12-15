@@ -3308,15 +3308,16 @@ if(isIos && !IS_NATIVE){
     if(glow) glow.style.transform = 'translateX(' + ((index % 2 ? 1 : -1) * 6) + '%)';
     if(prev !== index){ try{ haptic('light'); } catch(e){} }
   }
-  function closeTour(){
+  function closeTour(skipped){
     overlay.classList.remove('is-open');
     document.body.style.overflow = '';
     try{ localStorage.setItem('ags_tour_seen', '1'); } catch(e){}
     setTimeout(function(){ overlay.remove(); }, 300);
+    if(skipped !== true){ setTimeout(function(){ try{ if(window.startAppTour) window.startAppTour(); }catch(e){} }, 700); }
   }
   nextBtn.addEventListener('click', function(){ if(index < slides.length - 1) show(index + 1); else closeTour(); });
   backBtn.addEventListener('click', function(){ show(index - 1); });
-  document.getElementById('tourSkipBtn').addEventListener('click', closeTour);
+  document.getElementById('tourSkipBtn').addEventListener('click', function(){ closeTour(true); });
   // Swipe left / right, like stories.
   let x0 = null, y0 = null;
   overlay.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
@@ -7633,4 +7634,87 @@ function renderAccountExtras(){
   }
   input.addEventListener('input', apply);
   window.agsReapplyEventSearch = apply;
+})();
+
+
+/* ================================================================
+   APP TOUR — Keurten walks people through the real app: a spotlight on
+   the actual screen, one short step at a time. Starts after the intro,
+   and can be replayed from Account.
+   ================================================================ */
+(function initAppTour(){
+  let root = null, step = 0, steps = [], busy = false;
+  const q = function(sel){ return document.querySelector(sel); };
+  const visible = function(el){ if(!el) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && !el.closest('[hidden]'); };
+  function buildSteps(){
+    const card = Array.prototype.slice.call(document.querySelectorAll('#eventList .event-card')).find(function(c){ return visible(c) && !c.classList.contains('is-filtered-out'); });
+    const list = [];
+    if(card) list.push({ el: card, scroll: true, title: 'This is where the parties are', text: 'Every night worth going to, with the flyer, venue and date. Tap a card for the line-up and all the details.' });
+    const req = card && card.querySelector('.event-card__req'); if(req) list.push({ el: req, scroll: true, title: 'Request your spot', text: 'One tap sends your guestlist request. Fill in your details once, after that it takes a second.' });
+    const tools = card && card.querySelector('.event-card__tools'); if(tools) list.push({ el: tools, scroll: true, title: 'Save it, share it', text: 'Save a party for later, send it to your friends or add it to your calendar.' });
+    const search = q('.event-search'); if(visible(search)) list.push({ el: search, scroll: 'top', title: 'Find your night', text: 'Search a party or venue, or filter on this weekend, guestlist and tickets.' });
+    const city = q('#cityToggle'); if(visible(city)) list.push({ el: city, scroll: 'top', title: 'Pick your city', text: 'Switch between Amsterdam, Rotterdam and New Year\u2019s Eve.' });
+    const acc = q('.app-tabbar button[data-tab="account"]'); if(visible(acc)) list.push({ el: acc, tabbar: true, title: 'Your account', text: 'Your member card, points, requests and settings. Every night you go earns points, and you can replay this tour here anytime.' });
+    list.push({ el: null, title: 'That\u2019s it. See you on the list.', text: 'Request a spot for a party you like. Questions? Message us anytime.', quote: 'Your night starts here.', last: true });
+    return list;
+  }
+  function place(){
+    const st = steps[step], hole = root.querySelector('.coach__hole'), bub = root.querySelector('.coach__bubble');
+    if(!st.el){ hole.style.opacity = 0; bub.dataset.pos = 'mid'; return; }
+    const r = st.el.getBoundingClientRect(), pad = 8;
+    hole.style.opacity = 1;
+    hole.style.top = (r.top - pad) + 'px'; hole.style.left = Math.max(6, r.left - pad) + 'px';
+    hole.style.width = Math.min(window.innerWidth - 12, r.width + pad * 2) + 'px'; hole.style.height = (r.height + pad * 2) + 'px';
+    hole.style.borderRadius = (st.tabbar ? 22 : 18) + 'px';
+    bub.dataset.pos = (r.top + r.height / 2) > window.innerHeight * 0.52 ? 'top' : 'bottom';
+  }
+  function render(){
+    const st = steps[step];
+    root.querySelector('.coach__title').textContent = st.title;
+    root.querySelector('.coach__text').textContent = st.text;
+    const qt = root.querySelector('.coach__quote'); qt.textContent = st.quote || ''; qt.hidden = !st.quote;
+    root.querySelector('.coach__count').textContent = (step + 1) + ' / ' + steps.length;
+    root.querySelector('.coach__next').textContent = st.last ? 'Let\u2019s go' : 'Next';
+    root.querySelector('.coach__back').hidden = step === 0;
+    root.querySelector('.coach__skip').hidden = !!st.last;
+    root.classList.remove('is-swap'); void root.offsetWidth; root.classList.add('is-swap');
+    document.body.classList.toggle('tabbar-hidden', false);
+    if(st.el && st.scroll){
+      try{ st.el.scrollIntoView({ block: st.scroll === 'top' ? 'start' : 'center', behavior: 'auto' }); }catch(e){}
+      if(st.scroll === 'top'){ try{ window.scrollBy(0, -90); }catch(e){} }
+    }
+    setTimeout(place, 60); setTimeout(place, 320);
+    try{ haptic('light'); }catch(e){}
+  }
+  function end(){
+    if(!root) return;
+    try{ localStorage.setItem('ags_coach_seen', '1'); }catch(e){}
+    root.classList.remove('is-open'); const r = root; root = null;
+    window.removeEventListener('resize', place);
+    setTimeout(function(){ r.remove(); }, 350);
+    document.body.style.overflow = '';
+  }
+  function go(n){ if(n >= steps.length){ end(); return; } step = Math.max(0, n); render(); }
+  window.startAppTour = function(){
+    if(root) return;
+    try{ if(typeof switchTab === 'function') switchTab('events'); }catch(e){}
+    try{ window.scrollTo(0, 0); }catch(e){}
+    setTimeout(function(){
+      steps = buildSteps(); if(steps.length < 2) return;
+      root = document.createElement('div'); root.className = 'coach'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'App tour');
+      root.innerHTML = '<div class="coach__hole"></div>' +
+        '<div class="coach__bubble"><div class="coach__who"><img src="concierge.jpg" alt="" width="40" height="40"><div><b>Keurten</b><small>Founder of AGS</small></div><span class="coach__count"></span></div>' +
+        '<h3 class="coach__title"></h3><p class="coach__text"></p><p class="coach__quote" hidden></p>' +
+        '<div class="coach__foot"><button type="button" class="coach__skip">Skip tour</button><span class="coach__sp"></span><button type="button" class="coach__back" aria-label="Back">\u2190</button><button type="button" class="coach__next">Next</button></div></div>';
+      document.body.appendChild(root);
+      root.querySelector('.coach__next').addEventListener('click', function(){ go(step + 1); });
+      root.querySelector('.coach__back').addEventListener('click', function(){ go(step - 1); });
+      root.querySelector('.coach__skip').addEventListener('click', end);
+      window.addEventListener('resize', place);
+      requestAnimationFrame(function(){ root.classList.add('is-open'); });
+      step = 0; render();
+    }, 250);
+  };
+  const btn = document.getElementById('startTourBtn');
+  if(btn) btn.addEventListener('click', function(){ window.startAppTour(); });
 })();
