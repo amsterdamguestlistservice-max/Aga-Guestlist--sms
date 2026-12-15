@@ -2131,6 +2131,25 @@ a.btn.btn--table{ background:linear-gradient(135deg,rgba(217,163,139,.22),rgba(2
 .backroom-home{ background:linear-gradient(180deg,rgba(11,27,58,.55),rgba(5,5,8,0)); }
 .backroom-home__eyebrow{ color:#A9BEEA; }
 .event-card__body p, .section-head p{ color:#D8CDB3; }
+
+/* ===== Colour accents, second pass: depth, glass tab bar, story rings, emerald glow ===== */
+.event-card{ box-shadow:inset 0 0 0 1px rgba(230,200,117,.22), 0 22px 44px -26px rgba(122,22,40,.95), 0 0 0 1px rgba(0,0,0,.4); }
+.event-card__badge{ box-shadow:0 0 18px rgba(122,22,40,.6), inset 0 0 0 1px rgba(230,200,117,.25); letter-spacing:.14em; }
+.event-card > .event-card__body{ background:linear-gradient(to top, rgba(34,6,12,.99) 0%, rgba(24,5,9,.92) 40%, rgba(14,4,6,.55) 74%, rgba(5,4,3,0) 100%); }
+.story-bubble__ring{ background:conic-gradient(from 210deg, #f6e7b0, #C9A24A, #8a1c30, #C9A24A, #f6e7b0); box-shadow:0 0 14px rgba(201,162,74,.28); }
+.app-tabbar{ background:rgba(10,8,6,.72) !important; -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); border:1px solid rgba(230,200,117,.22) !important; box-shadow:0 10px 40px rgba(0,0,0,.55), 0 0 30px rgba(110,20,35,.18); }
+.app-tabbar button.is-active{ color:#F3DFA2; text-shadow:0 0 12px rgba(230,200,117,.5); }
+.request-card__status.is-approved{ box-shadow:0 0 16px rgba(46,158,120,.35); font-weight:700; }
+.request-card__status.is-approved::before{ content:""; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:#5fe0b0; box-shadow:0 0 8px #5fe0b0; vertical-align:middle; }
+.request-card{ background:linear-gradient(135deg, rgba(26,20,12,.9), rgba(14,12,9,.95)); border-color:rgba(230,200,117,.2); border-radius:16px; }
+a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
+.btn--table::before, .event-card__tools + * { }
+.night-head{ position:relative; }
+.night-head::after{ content:""; display:block; height:1px; margin-top:10px; background:linear-gradient(90deg, rgba(230,200,117,.55), rgba(122,22,40,.5) 60%, transparent); }
+.nye-banner{ box-shadow:0 0 34px rgba(80,120,220,.18), inset 0 0 0 1px rgba(160,185,235,.2); }
+.backroom-home{ border-radius:20px; box-shadow:inset 0 0 0 1px rgba(160,185,235,.2), 0 0 44px rgba(40,70,160,.18); }
+.backroom-home__title{ background:linear-gradient(180deg,#fff,#BFD0F5); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.btn--solid{ box-shadow:0 8px 26px -10px rgba(201,162,74,.65), inset 0 1px 0 rgba(255,255,255,.35); }
 </style>
 </head>
 <body class="is-gated">
