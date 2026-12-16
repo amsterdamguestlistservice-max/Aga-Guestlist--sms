@@ -146,6 +146,30 @@
   .adm-chat__m.k{align-self:flex-end;background:var(--gold);color:#000;border-bottom-right-radius:5px}
   .adm-chat__m.f{background:transparent;border:1px dashed rgba(255,255,255,.2);color:#ddd}
   .adm-chat__m.b{background:transparent;color:var(--gold);border:1px solid rgba(212,175,55,.45)}
+
+  .adm-chat{background:radial-gradient(120% 60% at 50% 0%,rgba(110,20,35,.18),transparent 60%)}
+  .adm-chat__head{padding:4px 0 12px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:14px;gap:12px}
+  .adm-chat__back{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(230,200,117,.45);background:rgba(0,0,0,.35);color:var(--gold);font-size:20px;line-height:1;cursor:pointer}
+  .adm-chat__av{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.16),rgba(0,0,0,.6));border:2px solid var(--gold);color:var(--gold);font:600 17px/1 var(--serif,Georgia,serif)}
+  .adm-chat__who{min-width:0}.adm-chat__who b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.adm-chat__who small{display:block;margin-top:2px}
+  .adm-chat__list{gap:10px;padding-bottom:16px}
+  .adm-chat__m{max-width:84%;padding:11px 15px;border-radius:20px;font-size:15px;line-height:1.45}
+  .adm-chat__m small{margin-top:5px;text-align:right;opacity:.55}
+  .adm-chat__m.g{background:linear-gradient(145deg,#211c15,#15120e);border:1px solid rgba(255,255,255,.1);border-bottom-left-radius:6px}
+  .adm-chat__m.g small{text-align:left}
+  .adm-chat__m.k{background:linear-gradient(135deg,#c9a24a,#f1dc9c 55%,#d9b45a);box-shadow:0 8px 22px -12px rgba(201,162,74,.8);border-bottom-right-radius:6px}
+  .adm-chat__m.k small{color:#3a2c0c;opacity:.7}
+  .adm-chat__m.b{background:rgba(201,162,74,.08);box-shadow:none;color:#E6C875}.adm-chat__m.b small{color:#E6C875}
+  .adm-chat__foot{background:linear-gradient(to top,#050403 78%,rgba(5,4,3,0));padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px));gap:10px}
+  .adm-chat__foot .adm-cc__tpl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
+  .adm-chat__foot .adm-cc__tpl::-webkit-scrollbar{display:none}
+  .adm-chat__foot .adm-cc__tpl button{flex:none;padding:8px 13px;background:rgba(255,255,255,.04);border-color:rgba(230,200,117,.3);color:#E6C875}
+  .adm-chat__row{align-items:flex-end;gap:10px}
+  .adm-chat__row textarea{border-radius:22px;padding:13px 16px;min-height:48px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16)}
+  .adm-chat__row textarea{height:48px}
+  .adm-chat__row textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(230,200,117,.16)}
+  .adm-chat__send{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,#c9a24a,#f1dc9c 55%,#d9b45a);color:#1a1408;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 22px -10px rgba(201,162,74,.9)}
+  .adm-chat__send:disabled{opacity:.5}
   .adm-chat__empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
   .adm-chat__foot{position:sticky;bottom:0;background:var(--black);padding-top:8px;display:flex;flex-direction:column;gap:8px}
   .adm-chat__row{display:flex;gap:8px;align-items:flex-end}
@@ -522,7 +546,7 @@
     const id = btn.getAttribute('data-ccsend');
     const ta = btn.parentNode.querySelector('textarea'); const reply = (ta.value || '').trim();
     if(!reply) return;
-    btn.disabled = true; btn.textContent = 'Sending…';
+    btn.disabled = true;
     try{
       await api('/api/ags?fn=concierge-admin', { method: 'POST', body: { id: Number(id), reply: reply } });
       const c = CC.find(function(x){ return String(x.id) === String(id); }); if(c){ c.reply = reply; }
@@ -556,10 +580,10 @@
     const t = function(iso){ return new Date(iso).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' }); };
     const st = CHAT.here ? '<small class="on">● In the concierge now, sees your message live</small>' : CHAT.online ? '<small class="on">● In the app now</small>' : '<small>Not in the app · gets a notification</small>';
     const g = ccGuess(chatCtx().message);
-    chatLayer.innerHTML = '<div class="adm-chat"><div class="adm-chat__head"><button type="button" class="adm-btn" data-chatclose>← Back</button><span><b>' + esc(CHAT.name || 'Guest') + '</b>' + st + '</span></div>' +
-      '<div class="adm-chat__list">' + (CHAT.messages.length ? CHAT.messages.map(function(m){ const cls = m.sender === 'guest' ? 'g' : m.sender === 'flow' ? 'g f' : m.sender === 'bot' ? 'k b' : 'k'; const who = m.sender === 'keurten' ? 'You · ' : m.sender === 'bot' ? 'Concierge (auto) · ' : m.sender === 'flow' ? 'Picked in the concierge · ' : ''; return '<div class="adm-chat__m ' + cls + '">' + esc(m.body).replace(/\n/g, '<br>') + '<small>' + who + t(m.created_at) + (m.sender === 'keurten' && m.read_at ? ' · seen' : '') + '</small></div>'; }).join('') : '<div class="adm-chat__empty">No messages yet. Write the first one: it appears in their concierge as “Keurten joined the chat”.</div>') + '</div>' +
+    chatLayer.innerHTML = '<div class="adm-chat"><div class="adm-chat__head"><button type="button" class="adm-chat__back" data-chatclose aria-label="Back">&#8592;</button><span class="adm-chat__av">' + esc(String(CHAT.name || 'G').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase()) + '</span><span class="adm-chat__who"><b>' + esc(CHAT.name || 'Guest') + '</b>' + st + '</span></div>' +
+      '<div class="adm-chat__list">' + (CHAT.messages.length ? CHAT.messages.map(function(m){ const cls = m.sender === 'guest' ? 'g' : m.sender === 'flow' ? 'g f' : m.sender === 'bot' ? 'k b' : 'k'; const who = m.sender === 'keurten' ? '' : m.sender === 'bot' ? 'Concierge (auto) · ' : m.sender === 'flow' ? 'Picked in the concierge · ' : ''; return '<div class="adm-chat__m ' + cls + '">' + esc(m.body).replace(/\n/g, '<br>') + '<small>' + who + t(m.created_at) + (m.sender === 'keurten' && m.read_at ? ' · seen' : '') + '</small></div>'; }).join('') : '<div class="adm-chat__empty">No messages yet. Write the first one: it appears in their concierge as “Keurten joined the chat”.</div>') + '</div>' +
       '<div class="adm-chat__foot"><div class="adm-cc__tpl">' + CC_TPL.map(function(x){ return '<button type="button" data-chattpl="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
-      '<div class="adm-chat__row"><textarea id="admChatTa" maxlength="600" placeholder="Message ' + esc(String(CHAT.name || '').split(' ')[0] || 'guest') + '…"></textarea><button type="button" class="adm-btn adm-btn--gold" data-chatsend>Send</button></div></div></div>';
+      '<div class="adm-chat__row"><textarea id="admChatTa" maxlength="600" placeholder="Message ' + esc(String(CHAT.name || '').split(' ')[0] || 'guest') + '…"></textarea><button type="button" class="adm-chat__send" data-chatsend aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div></div>';
     const nta = document.getElementById('admChatTa');
     if(draft !== null) nta.value = draft; else if(first && CHAT.messages.length && CHAT.messages[CHAT.messages.length - 1].sender === 'guest') nta.value = ccFill(chatCtx(), g);
     if(focus) nta.focus();
@@ -568,14 +592,14 @@
   async function sendChat(btn){
     const ta = document.getElementById('admChatTa'); const body = (ta.value || '').trim();
     if(!body || !CHAT) return;
-    btn.disabled = true; btn.textContent = 'Sending…';
+    btn.disabled = true;
     try{
       await api('/api/ags?fn=concierge-admin', { method: 'POST', body: { user_id: CHAT.uid, body: body } });
       ta.value = '';
       CHAT.messages.push({ sender: 'keurten', body: body, created_at: new Date().toISOString() });
       renderChat(false); document.getElementById('admChatTa').value = '';
     } catch(e){ showErr(e.message); }
-    const b = chatLayer.querySelector('[data-chatsend]'); if(b){ b.disabled = false; b.textContent = 'Send'; }
+    const b = chatLayer.querySelector('[data-chatsend]'); if(b){ b.disabled = false; }
   }
   chatLayer.addEventListener('click', function(e){
     if(e.target.closest('[data-chatclose]')) return closeChat();
@@ -1146,7 +1170,7 @@
       return;
     }
     clearTimeout(armed); armed = null;
-    btn.disabled = true; btn.textContent = 'Sending…';
+    btn.disabled = true;
     try{
       const r = await api('/api/send-notification', { method: 'POST', body: { title: title || 'Amsterdam Guestlist Service', body: body, url: './index.html' } });
       document.getElementById('admPushNote').textContent = 'Sent ✓' + (r && (r.sent != null) ? ' to ' + r.sent + ' devices' : '');
