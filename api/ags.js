@@ -32,6 +32,7 @@ const ROUTES = {
   'notify-concierge-msg': require('./_concierge').notifyMsg,
   'drops-admin': require('./_drops').admin,
   'admin-live': require('./_admin-live'),
+  'admin-party': require('./_admin-party'),
   'notify-ticket-click': require('./_notify-ticket-click'),
   'notify-profile-done': require('./_notify-profile-done')
 };

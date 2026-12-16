@@ -179,6 +179,16 @@
   .adm-chat__m{-webkit-user-select:none;user-select:none;transition:filter .2s}.adm-chat__m.is-copied{filter:brightness(1.3)}
   .adm-chat__m{position:relative}
   .adm-chat__foot .adm-cc__tpl button.sug{background:rgba(201,162,74,.2);border-color:var(--gold);color:#F3E9D2}
+
+  .adm-pty{border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:13px 14px;margin-bottom:10px;background:linear-gradient(145deg,#171410,#0e0c09)}
+  .adm-pty.is-past{opacity:.6}
+  .adm-pty__top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.adm-pty__top b{font-size:15px}.adm-pty__top em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+  .adm-pty__chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .adm-pty__chips span{font:600 12px/1 var(--sans);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:#ddd}
+  .adm-pty__chips .p{background:rgba(201,162,74,.18);color:#E6C875}.adm-pty__chips .a{background:rgba(15,77,58,.55);color:#7ee3a6}.adm-pty__chips .n{background:rgba(110,20,35,.55);color:#f0a0ab}
+  .adm-pty__bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:10px}.adm-pty__bar i{display:block;height:100%;background:linear-gradient(90deg,#0F4D3A,#7ee3a6)}
+  .adm-pty__act{display:flex;gap:8px}.adm-pty__act button{flex:1;min-height:38px;border-radius:12px;border:1px solid rgba(230,200,117,.4);background:rgba(255,255,255,.04);color:#E6C875;font:600 13px/1 var(--sans);cursor:pointer}
+  .adm-xp pre{white-space:pre-wrap;font:14px/1.6 var(--sans);background:#0b0a08;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin:12px 0}
   .adm-chat__empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 0}
   .adm-chat__foot{position:sticky;bottom:0;background:var(--black);padding-top:8px;display:flex;flex-direction:column;gap:8px}
   .adm-chat__row{display:flex;gap:8px;align-items:flex-end}
@@ -272,6 +282,7 @@
     '<div id="admErr" class="adm-err" hidden></div>' +
     '<button type="button" class="adm-live" id="admLive"><span class="adm-live__dot"></span><span class="adm-live__tx"><b id="admLiveNow">…</b><em id="admLiveSub">people in the app right now</em></span><span class="adm-live__go">›</span></button><div class="adm-live__list" id="admLiveList" hidden></div>' +
     '<div class="adm-sec">Today</div><div class="adm-grid" id="admStats"></div>' +
+    '<div class="adm-sec">Parties · overview</div><div id="admParties"></div>' +
     '<div class="adm-sec">Filter by party</div><div class="adm-filter" id="admFilter"></div>' +
     '<div class="adm-sec" id="admSecReq">Requests to review</div><div id="admReqs"></div>' +
     '<div class="adm-sec">Changed by guests</div><div id="admChanges"></div>' +
@@ -571,6 +582,46 @@
     await loadChat(true);
     clearInterval(CHAT_T); CHAT_T = setInterval(function(){ if(chatLayer.classList.contains('is-open') && !document.hidden) loadChat(false); }, 4000);
   }
+
+  // ---------- parties overview + organiser export ----------
+  let PTY = [];
+  const ptyLayer = document.createElement('div'); ptyLayer.id = 'admParty'; ptyLayer.className = 'adm-layer'; document.body.appendChild(ptyLayer);
+  async function loadParties(){
+    const box = document.getElementById('admParties'); if(!box) return;
+    try{ PTY = (await api('/api/ags?fn=admin-party')).parties || []; } catch(e){ box.innerHTML = '<div class="adm-err">' + esc(e.message) + '</div>'; return; }
+    renderParties();
+  }
+  function renderParties(){
+    const box = document.getElementById('admParties'); if(!box) return;
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    const list = PTY.filter(function(x){ return x.date >= today; }).slice(0, 12).concat(PTY.filter(function(x){ return x.date < today; }).slice(-3));
+    if(!list.length){ box.innerHTML = '<div class="adm-empty">No parties with requests yet.</div>'; return; }
+    box.innerHTML = list.map(function(x){
+      const past = x.date < today, day = new Date(x.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      const pct = x.totalRequests ? Math.round(100 * x.approved / x.totalRequests) : 0;
+      return '<div class="adm-pty' + (past ? ' is-past' : '') + '"><div class="adm-pty__top"><b>' + esc(x.name) + '</b><em>' + day + (past ? ' · done' : '') + '</em></div>' +
+        '<div class="adm-pty__chips"><span class="a">' + x.approved + ' approved · ' + x.approvedPeople + ' people</span>' + (x.pending ? '<span class="p">' + x.pending + ' to review</span>' : '') + (x.declined ? '<span>' + x.declined + ' declined</span>' : '') + (x.noshow ? '<span class="n">' + x.noshow + ' no-show</span>' : '') + '</div>' +
+        '<div class="adm-pty__bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="adm-pty__act"><button type="button" data-ptylist="' + esc(x.name) + '|' + x.date + '">Guest list for organiser</button>' + (x.pending ? '<button type="button" data-ptyfilter="' + esc(x.name) + '">Review</button>' : '') + '</div></div>';
+    }).join('');
+  }
+  async function openPartyList(key){
+    const i = key.lastIndexOf('|'), name = key.slice(0, i), date = key.slice(i + 1);
+    ptyLayer.classList.add('is-open'); ptyLayer.innerHTML = '<div class="adm-empty">Loading…</div>';
+    let d; try{ d = await api('/api/ags?fn=admin-party&list=1&event=' + encodeURIComponent(name) + '&date=' + date); } catch(e){ ptyLayer.innerHTML = '<div class="adm-err">' + esc(e.message) + '</div><button type="button" class="adm-btn" data-ptyclose>Close</button>'; return; }
+    ptyLayer.innerHTML = '<div class="adm-xp"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">' + esc(name) + '</b><button type="button" class="adm-btn" data-ptyclose>Close</button></div>' +
+      '<div style="color:var(--muted);font-size:13px;margin-top:4px">' + esc(date) + ' · ' + d.requests + ' approved requests · ' + d.people + ' people</div>' +
+      (d.text ? '<pre id="admPtyTxt">' + esc(d.text) + '</pre><button type="button" class="adm-btn adm-btn--gold" data-ptycopy style="width:100%">Copy list</button>' : '<div class="adm-empty">Nobody approved yet.</div>') + '</div>';
+  }
+  ptyLayer.addEventListener('click', function(e){
+    if(e.target.closest('[data-ptyclose]')){ ptyLayer.classList.remove('is-open'); return; }
+    const c = e.target.closest('[data-ptycopy]'); if(c){ const t = document.getElementById('admPtyTxt').textContent; const done = function(){ c.textContent = 'Copied ✓'; setTimeout(function(){ c.textContent = 'Copy list'; }, 1500); };
+      if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ prompt('Copy:', t); }); else prompt('Copy:', t); }
+  });
+  document.addEventListener('click', function(e){
+    const l = e.target.closest('[data-ptylist]'); if(l){ openPartyList(l.getAttribute('data-ptylist')); return; }
+    const f = e.target.closest('[data-ptyfilter]'); if(f){ setParty(f.getAttribute('data-ptyfilter')); const r = document.getElementById('admSecReq'); if(r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
   function closeChat(){ clearInterval(CHAT_T); CHAT = null; chatLayer.classList.remove('is-open'); loadConciergeAdmin(); }
   async function loadChat(first){
     if(!CHAT) return;
@@ -1162,7 +1213,7 @@
     if(btn){ btn.disabled = true; btn.classList.add('is-spin'); }
     showErr(''); ACC = null;
     // Main numbers and requests first; the slower extras load in parallel and never block them.
-    loadConciergeAdmin(); loadDropsAdmin(); loadLive();
+    loadConciergeAdmin(); loadDropsAdmin(); loadLive(); loadParties();
     try{ await Promise.all([loadStats(), loadReqs()]); if(btn) btn.setAttribute('title', 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })); flashUpdated(); }
     catch(e){ showErr(e.message === 'Unauthorized' ? 'This account has no admin access.' : e.message); }
     REFRESHING = false;
