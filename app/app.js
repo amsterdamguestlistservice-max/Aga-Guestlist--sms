@@ -6960,11 +6960,15 @@ function weekendDates(){
 function plannerEvents(date){
   return EVENTS.filter(function(ev){
     if(ev.date !== date || !eventVisible(ev) || isPastEvent(ev)) return false;
-    if(ev.guestlistStatus === 'none' || ev.guestlistStatus === 'closed' || ev.flyerPending) return false;
+    if(ev.guestlistStatus === 'none' || ev.guestlistStatus === 'closed' || ev.guestlistStatus === 'soon') return false;
     const st = GUESTLIST_STATE[ev.id];
     if(st && guestlistUrgencyInfo(st).locked) return false;
     return true;
   });
+}
+// Every party of that night, requestable or not (the planner lists them all).
+function plannerAll(date){
+  return EVENTS.filter(function(ev){ return ev.date === date && eventVisible(ev) && !isPastEvent(ev); });
 }
 function plannerDayLabel(iso){
   return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -6972,7 +6976,7 @@ function plannerDayLabel(iso){
 function renderPlannerEntry(){
   const dow = new Date(todayAmsterdam() + 'T12:00:00Z').getUTCDay();
   const days = weekendDates();
-  const n = days.reduce(function(s, d){ return s + plannerEvents(d).length; }, 0);
+  const n = days.reduce(function(s, d){ return s + plannerAll(d).length; }, 0);
   let b = document.getElementById('plannerEntry');
   if(!(dow >= 3 && dow <= 6) || !n){ if(b) b.remove(); return; }
   if(!b){
@@ -6999,11 +7003,23 @@ async function openPlanner(){
     const info = st ? guestlistUrgencyInfo(st) : null;
     return info && info.label ? info.label : 'Limited places';
   }
+  function infoLabel(ev){
+    if(ev.guestlistStatus === 'none') return 'Tickets only';
+    if(ev.guestlistStatus === 'closed') return ev.closedLabel || 'Guestlist closed';
+    if(ev.guestlistStatus === 'soon') return 'Guestlist soon';
+    return 'See details';
+  }
   function card(ev){
+    if(plannerEvents(ev.date).indexOf(ev) < 0){
+      const img = webpOf(ev.image) || ev.image || '';
+      return '<button type="button" class="pl-card is-info" data-a="open" data-id="' + esc(ev.id) + '">' +
+        '<span class="pl-card__img"' + (img && !ev.flyerPending ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + ((img && !ev.flyerPending) ? '' : '<i class="pl-card__ph">' + esc(ev.name) + '</i>') + '</span>' +
+        '<span class="pl-card__txt"><b>' + esc(ev.name) + '</b><span>' + esc(eventVenueName(ev)) + (ev.time ? ' · ' + esc(ev.time) : '') + '</span><em>' + esc(infoLabel(ev)) + '</em></span></button>';
+    }
     const r = mine(ev), on = pick[ev.date] === ev.id;
     const state = r ? (String(r.status || '').toLowerCase() === 'approved' ? '✓ You’re on the list' : '⏳ Requested') : '';
     return '<button type="button" class="pl-card' + (on ? ' on' : '') + (r ? ' is-mine' : '') + '" data-a="pick" data-id="' + esc(ev.id) + '"' + (r ? ' disabled' : '') + '>' +
-      '<span class="pl-card__img" style="background-image:url(\'' + esc(webpOf(ev.image) || ev.image || '') + '\')">' + (on ? '<i class="pl-card__tick">✓</i>' : '') + '</span>' +
+      '<span class="pl-card__img"' + ((ev.image && !ev.flyerPending) ? ' style="background-image:url(\'' + esc(webpOf(ev.image) || ev.image) + '\')"' : '') + '>' + ((ev.image && !ev.flyerPending) ? '' : '<i class="pl-card__ph">' + esc(ev.name) + '</i>') + (on ? '<i class="pl-card__tick">✓</i>' : '') + '</span>' +
       '<span class="pl-card__txt"><b>' + esc(ev.name) + '</b><span>' + esc(eventVenueName(ev)) + (ev.time ? ' · ' + esc(ev.time) : '') + '</span>' +
       '<em class="' + (state ? 'is-state' : '') + '">' + esc(state || tag(ev)) + '</em></span></button>';
   }
@@ -7017,12 +7033,12 @@ async function openPlanner(){
         '<button type="button" class="btn btn--solid pl-cta" data-a="close">Done</button></div>';
       return;
     }
-    const any = days.some(function(d){ return plannerEvents(d).length; });
+    const any = days.some(function(d){ return plannerAll(d).length; });
     el.innerHTML = '<div class="outfits__inner"><button type="button" class="safe__close" data-a="close" aria-label="Close">✕</button>' +
       '<small class="nye__kicker">This weekend</small><h2>Plan your weekend</h2>' +
       '<p class="outfits__intro">Pick one party per night. One tap and you’re requested for all of them.</p>' +
       (any ? days.map(function(d){
-        const list = plannerEvents(d);
+        const list = plannerAll(d);
         if(!list.length) return '';
         return '<div class="pl-day"><div class="pl-day__head"><b>' + esc(plannerDayLabel(d)) + '</b>' + (pick[d] ? '<button type="button" class="pl-day__skip" data-a="skip" data-d="' + d + '">Skip this night</button>' : '<span>' + list.length + ' part' + (list.length > 1 ? 'ies' : 'y') + '</span>') + '</div>' +
           '<div class="pl-row">' + list.map(card).join('') + '</div></div>';
@@ -7066,6 +7082,7 @@ async function openPlanner(){
     const a = t.getAttribute('data-a');
     if(a === 'close') return closePlanner();
     if(a === 'pick'){ const ev = EVENTS.find(function(x){ return x.id === t.getAttribute('data-id'); }); if(!ev) return; pick[ev.date] = pick[ev.date] === ev.id ? null : ev.id; try{ haptic('light'); } catch(x){} render(); return; }
+    if(a === 'open'){ const ev = EVENTS.find(function(x){ return x.id === t.getAttribute('data-id'); }); closePlanner(); if(ev) openEventSheet(ev); return; }
     if(a === 'skip'){ pick[t.getAttribute('data-d')] = null; render(); return; }
     if(a === 'friends'){ const ev = days.map(function(d){ return pick[d] && EVENTS.find(function(x){ return x.id === pick[d]; }); }).filter(Boolean)[0] || plannerEvents(days[0])[0]; closePlanner(); if(ev) goToFullForm(ev, 1); return; }
     if(a === 'send') return send(t);
