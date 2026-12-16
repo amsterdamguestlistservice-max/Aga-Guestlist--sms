@@ -241,6 +241,14 @@ module.exports = async function handler(req, res) {
       return;
     }
 
+    // 16:00 cron: only the drop (Mon / Wed / Fri), so it still goes out at 16:00 Amsterdam.
+    if (req.query && req.query.only === 'drop') {
+      let dropOnly = null;
+      try { dropOnly = await sendDropPush(supabase); } catch (e) { dropOnly = { error: String(e && e.message || e) }; }
+      res.status(200).json({ ok: true, only: 'drop', dropPush: dropOnly });
+      return;
+    }
+
     const { data: rows, error } = await supabase
       .from('guestlist_requests')
       .select('id, user_id, first_name, last_name, email, event_name, event_venue, event_date, total_guests')
