@@ -425,4 +425,66 @@ async function sendWrappedPush(supabase) {
   } catch (e) { return { error: e.message || 'failed' }; }
 }
 
-module.exports = { maybeSendLastSpots, sendTonightPush, sendWeeklyPush, sendNewEventsPush, sendPlannerPush, sendWrappedPush, spotsThreshold };
+
+// The evening before a party someone saved (the heart): one push per person, once per day.
+// Only people who do not already hold a spot, and who have not switched off "Reminders & last spots".
+async function sendSavedPush(supabase, opts) {
+  opts = opts || {};
+  try {
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { skipped: 'no_vapid' };
+    const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    const events = (await loadEvents()).filter(function (e) { return e.date === tomorrow && isPublicNow(e); });
+    if (!events.length) return { skipped: 'no_events_tomorrow' };
+
+    const ids = events.map(function (e) { return e.id; });
+    const { data: lists } = await supabase.from('event_guestlists').select('event_id, enabled, deadline').in('event_id', ids);
+    const now = new Date();
+    const open = {};
+    (lists || []).forEach(function (g) { open[g.event_id] = g.enabled && new Date(g.deadline) > now; });
+    const usable = events.filter(function (e) { return open[e.id] || e.ticketUrl; });
+    if (!usable.length) return { skipped: 'nothing_to_offer' };
+
+    const { data: saved } = await supabase.from('saved_events').select('user_id, event_id').in('event_id', usable.map(function (e) { return e.id; }));
+    if (!saved || !saved.length) return { skipped: 'nobody_saved' };
+    const { data: claims } = await supabase.from('guestlist_claims').select('user_id, event_id').in('event_id', usable.map(function (e) { return e.id; }));
+    const held = new Set((claims || []).map(function (c) { return c.user_id + '|' + c.event_id; }));
+
+    // user -> events they saved, still without a spot
+    const byUser = {};
+    saved.forEach(function (r) { if (!held.has(r.user_id + '|' + r.event_id)) (byUser[r.user_id] = byUser[r.user_id] || []).push(r.event_id); });
+    const userIds = Object.keys(byUser);
+    if (!userIds.length) return { skipped: 'everyone_has_a_spot' };
+    const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs').in('user_id', userIds);
+    const targets = (subs || []).filter(function (x) { return wantsPush(x, 'reminders'); });
+    const venue = function (ev) { return String(ev.venue || '').split(' · ')[0]; };
+    const build = function (evIds) {
+      const evs = evIds.map(function (id) { return events.find(function (e) { return e.id === id; }); }).filter(Boolean);
+      const e = evs[0];
+      if (evs.length > 1) return { title: 'Tomorrow: ' + evs.map(function (x) { return x.name; }).join(' · '), body: 'You saved these parties. Open the app to request your spot.', url: './index.html' };
+      return { title: 'Tomorrow: ' + e.name + (venue(e) ? ' at ' + venue(e) : ''), body: open[e.id] ? 'You saved this party. The guestlist is open, request your spot in the app.' : 'You saved this party. Tickets are available in the app.', url: './index.html?event=' + encodeURIComponent(e.id) };
+    };
+    if (opts.dryRun) return { dryRun: true, tomorrow: tomorrow, events: usable.map(function (e) { return e.id; }), people: userIds.length, devices: targets.length, example: build(byUser[userIds[0]]) };
+
+    const flag = 'saved_push:' + tomorrow;
+    const { data: done } = await supabase.from('app_flags').select('key').eq('key', flag).maybeSingle();
+    if (done) return { skipped: 'already_sent' };
+    await supabase.from('app_flags').insert({ key: flag, value: 'sent' });
+
+    webpush.setVapidDetails('mailto:amsterdamguestlistservice@outlook.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    let pushed = 0;
+    await Promise.all(targets.map(async function (sub) {
+      const m = build(byUser[sub.user_id]);
+      try {
+        await sendAnyPush(webpush, { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(m));
+        pushed++;
+      } catch (err) {
+        if (err && (err.statusCode === 404 || err.statusCode === 410)) await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+      }
+    }));
+    return { sent: true, pushed: pushed, people: userIds.length };
+  } catch (e) {
+    return { error: e.message || 'failed' };
+  }
+}
+
+module.exports = { sendSavedPush, maybeSendLastSpots, sendTonightPush, sendWeeklyPush, sendNewEventsPush, sendPlannerPush, sendWrappedPush, spotsThreshold };

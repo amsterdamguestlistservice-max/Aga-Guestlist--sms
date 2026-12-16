@@ -26,7 +26,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { sendGuestEmail } = require('./_guest-email');
 const { notifyForEvent } = require('./waitlist-notify');
 const { sendDropPush } = require('./_drops');
-const { sendTonightPush, sendWeeklyPush, sendNewEventsPush, sendPlannerPush, sendWrappedPush } = require('./_last-spots');
+const { sendTonightPush, sendSavedPush, sendWeeklyPush, sendNewEventsPush, sendPlannerPush, sendWrappedPush } = require('./_last-spots');
 
 function isAuthorized(req) {
   const cron = process.env.CRON_SECRET;
@@ -254,13 +254,14 @@ module.exports = async function handler(req, res) {
 
     if (dryRun) {
       const tonightPush = await sendTonightPush(supabase, { dryRun: true });
+      const savedPush = await sendSavedPush(supabase, { dryRun: true });
       const weeklyPush = await sendWeeklyPush(supabase, { dryRun: true, force: true });
       const newEventsPush = await sendNewEventsPush(supabase, { dryRun: true });
       const eveReminders = await sendEveReminders(supabase, { dryRun: true, force: true });
       const confirmNudges = await sendConfirmNudges(supabase, { dryRun: true, force: true });
       const ratePushes = await sendRatePushes(supabase, { dryRun: true, force: true });
       const stillThinking = await sendStillThinking(supabase, { dryRun: true, force: true });
-      res.status(200).json({ ok: true, dryRun: true, date: today, tonightPush: tonightPush, weeklyPush: weeklyPush, newEventsPush: newEventsPush, eveReminders: eveReminders, confirmNudges: confirmNudges, ratePushes: ratePushes, stillThinking: stillThinking, wouldRemind: (rows || []).length,
+      res.status(200).json({ ok: true, dryRun: true, date: today, tonightPush: tonightPush, savedPush: savedPush, weeklyPush: weeklyPush, newEventsPush: newEventsPush, eveReminders: eveReminders, confirmNudges: confirmNudges, ratePushes: ratePushes, stillThinking: stillThinking, wouldRemind: (rows || []).length,
         guests: (rows || []).map(function (r) { return { event: r.event_name, first_name: r.first_name, party: r.total_guests }; }) });
       return;
     }
@@ -287,6 +288,8 @@ module.exports = async function handler(req, res) {
 
     // Guestlists still open tonight? One push to members without a spot.
     const tonightPush = await sendTonightPush(supabase);
+    // Parties someone saved, the day before (once a day).
+    const savedPush = await sendSavedPush(supabase);
     // Tuesdays: "this week" push with the parties up to Sunday.
     const weeklyPush = await sendWeeklyPush(supabase);
     // New parties added since the last run.
@@ -315,7 +318,7 @@ module.exports = async function handler(req, res) {
     if (plannerPush && (plannerPush.queued || plannerPush.skipped === 'already_sent')) stillThinking = { skipped: 'planner_push_today' };
     else { try { stillThinking = await sendStillThinking(supabase); } catch (e) { stillThinking = { error: String(e && e.message || e) }; } }
 
-    res.status(200).json({ ok: true, date: today, requests: (rows || []).length, pushed, emailed, unreachable, waitlistNotified, tonightPush, weeklyPush, newEventsPush, plannerPush, wrappedPush, dropPush, eveReminders, confirmNudges, ratePushes, stillThinking });
+    res.status(200).json({ ok: true, date: today, requests: (rows || []).length, pushed, emailed, unreachable, waitlistNotified, tonightPush, savedPush, weeklyPush, newEventsPush, plannerPush, wrappedPush, dropPush, eveReminders, confirmNudges, ratePushes, stillThinking });
   } catch (err) {
     res.status(500).json({ ok: false, error: String(err && err.message || err) });
   }
