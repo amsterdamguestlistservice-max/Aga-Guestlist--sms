@@ -487,4 +487,72 @@ async function sendSavedPush(supabase, opts) {
   }
 }
 
-module.exports = { sendSavedPush, maybeSendLastSpots, sendTonightPush, sendWeeklyPush, sendNewEventsPush, sendPlannerPush, sendWrappedPush, spotsThreshold };
+
+// A saved party whose guestlist has just opened: one push to the people who saved it and hold no spot.
+// The first ever run only records which lists are already open (so nobody gets an old list announced);
+// after that every list that turns open is announced once (app_flags "listopen:<event id>").
+async function sendListOpenPush(supabase, opts) {
+  opts = opts || {};
+  try {
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { skipped: 'no_vapid' };
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    const events = (await loadEvents()).filter(function (e) { return e.date >= today && isPublicNow(e); });
+    const isOpen = function (e) { return ['none', 'closed', 'soon'].indexOf(e.guestlistStatus) === -1 && !e.ticketsSoldOut; };
+    const candidates = events.filter(isOpen);
+    if (!candidates.length) return { skipped: 'no_open_lists' };
+    const ids = candidates.map(function (e) { return e.id; });
+    const { data: lists } = await supabase.from('event_guestlists').select('event_id, enabled, deadline').in('event_id', ids);
+    const now = new Date(), live = {};
+    (lists || []).forEach(function (g) { live[g.event_id] = g.enabled && new Date(g.deadline) > now; });
+    const open = candidates.filter(function (e) { return live[e.id]; });
+    if (!open.length) return { skipped: 'no_open_lists' };
+
+    const keys = open.map(function (e) { return 'listopen:' + e.id; }).concat(['listopen:init']);
+    const { data: seenRows } = await supabase.from('app_flags').select('key').in('key', keys);
+    const seen = new Set((seenRows || []).map(function (r) { return r.key; }));
+    const init = seen.has('listopen:init');
+    const fresh = open.filter(function (e) { return !seen.has('listopen:' + e.id); });
+    if (!fresh.length) return { skipped: 'nothing_new' };
+    if (!init) {
+      if (opts.dryRun) return { dryRun: true, first_run: true, would_mark: fresh.length };
+      await supabase.from('app_flags').insert(fresh.map(function (e) { return { key: 'listopen:' + e.id, value: 'seen' }; }).concat([{ key: 'listopen:init', value: 'seen' }]));
+      return { first_run: true, marked: fresh.length };
+    }
+
+    const { data: saved } = await supabase.from('saved_events').select('user_id, event_id').in('event_id', fresh.map(function (e) { return e.id; }));
+    const { data: claims } = await supabase.from('guestlist_claims').select('user_id, event_id').in('event_id', fresh.map(function (e) { return e.id; }));
+    const held = new Set((claims || []).map(function (c) { return c.user_id + '|' + c.event_id; }));
+    const byUser = {};
+    (saved || []).forEach(function (r) { if (!held.has(r.user_id + '|' + r.event_id)) (byUser[r.user_id] = byUser[r.user_id] || []).push(r.event_id); });
+    const userIds = Object.keys(byUser);
+    let targets = [];
+    if (userIds.length) {
+      const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs').in('user_id', userIds);
+      targets = (subs || []).filter(function (x) { return wantsPush(x, 'parties'); });
+    }
+    const build = function (evIds) {
+      const evs = evIds.map(function (id) { return fresh.find(function (e) { return e.id === id; }); }).filter(Boolean);
+      if (evs.length > 1) return { title: 'Guestlists are open', body: evs.map(function (x) { return x.name; }).join(' · ') + '. You saved these. Request your spot in the app.', url: './index.html' };
+      return { title: 'Guestlist open: ' + evs[0].name, body: 'You saved this party. The guestlist is open now, request your spot in the app.', url: './index.html?event=' + encodeURIComponent(evs[0].id) };
+    };
+    if (opts.dryRun) return { dryRun: true, newly_open: fresh.map(function (e) { return e.id; }), people: userIds.length, devices: targets.length, example: userIds.length ? build(byUser[userIds[0]]) : null };
+
+    // Mark first so a parallel run never announces twice.
+    await supabase.from('app_flags').insert(fresh.map(function (e) { return { key: 'listopen:' + e.id, value: 'sent' }; }));
+    webpush.setVapidDetails('mailto:amsterdamguestlistservice@outlook.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+    let pushed = 0;
+    await Promise.all(targets.map(async function (sub) {
+      try {
+        await sendAnyPush(webpush, { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(build(byUser[sub.user_id])));
+        pushed++;
+      } catch (err) {
+        if (err && (err.statusCode === 404 || err.statusCode === 410)) await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+      }
+    }));
+    return { sent: true, events: fresh.length, pushed: pushed };
+  } catch (e) {
+    return { error: e.message || 'failed' };
+  }
+}
+
+module.exports = { sendListOpenPush, sendSavedPush, maybeSendLastSpots, sendTonightPush, sendWeeklyPush, sendNewEventsPush, sendPlannerPush, sendWrappedPush, spotsThreshold };
