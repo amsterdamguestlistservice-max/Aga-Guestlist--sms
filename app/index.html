@@ -3167,12 +3167,12 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
       var r = await supabaseClient.auth.getSession();
       var t = r && r.data && r.data.session ? r.data.session.access_token : null;
       if(!t) return;
-      var res = await fetch(API_BASE + '/api/admin-stats', { headers: { 'Authorization': 'Bearer ' + t }, cache: 'no-store' });
+      var res = await fetch(API_BASE + '/api/admin-stats', { headers: { 'Authorization': 'Bearer ' + t }, cache: 'no-store', signal: AbortSignal.timeout(25000) });
       if(!res.ok) return;
       if(!loading) loading = new Promise(function(ok, fail){ var s = document.createElement('script'); s.src = 'admin.js?v=11'; s.onload = ok; s.onerror = fail; document.body.appendChild(s); });
       await loading;
       if(window.agsAdminCheck !== stub) window.agsAdminCheck();
-    }catch(e){}
+    }catch(e){ if(!window.__agsAdminRetried){ window.__agsAdminRetried = true; setTimeout(function(){ if(window.agsAdminCheck === stub) stub(); }, 4000); } }
   };
 })();
 </script>
