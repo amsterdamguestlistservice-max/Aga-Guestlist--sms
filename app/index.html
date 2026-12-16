@@ -2355,6 +2355,16 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
 .pl-card__img{ position:relative; }
 .pl-card.is-info{ opacity:.92; }
 .pl-card.is-info em{ color:#B9B9B9; }
+
+  .pref-box{margin:6px 0 10px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(145deg,#171410,#0e0c09)}
+  .pref-box__t{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+  .pref-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;background:none;border:0;border-top:1px solid rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;cursor:pointer}
+  .pref-box__t + .pref-row{border-top:0}
+  .pref-row b{display:block;font-size:14px;font-weight:600}.pref-row em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}
+  .pref-sw{flex:none;width:44px;height:26px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;transition:background .2s}
+  .pref-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+  .pref-row.is-on .pref-sw{background:linear-gradient(135deg,#c9a24a,#f1dc9c)}.pref-row.is-on .pref-sw::after{transform:translateX(18px);background:#1a1408}
+  .pref-note{margin:8px 0 0;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body class="is-gated">
@@ -2848,6 +2858,12 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
       <h2 class="account-section">Settings</h2>
       <div class="acct-group" id="acctSettingsGroup">
       <button type="button" class="sound-toggle" id="pushToggle" aria-pressed="false" hidden><span class="sound-toggle__icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg></span><span id="pushToggleLabel">Notifications</span></button>
+      <div class="pref-box" id="pushPrefs" hidden>
+        <div class="pref-box__t">Notifications you get</div>
+        <button type="button" class="pref-row is-on" data-pref="parties" aria-pressed="true"><span><b>New parties &amp; weekly picks</b><em>When a party opens and our weekend overview</em></span><i class="pref-sw"></i></button>
+        <button type="button" class="pref-row is-on" data-pref="reminders" aria-pressed="true"><span><b>Reminders &amp; last spots</b><em>Party day reminders and spots running out</em></span><i class="pref-sw"></i></button>
+        <p class="pref-note">Messages about your own requests and points always come through.</p>
+      </div>
       <button type="button" class="sound-toggle" id="soundToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">♪</span><span id="soundToggleLabel">App sounds: On</span></button>
       <button type="button" class="sound-toggle" id="emailUpdatesToggle" aria-pressed="true"><span class="sound-toggle__icon" aria-hidden="true">&#9993;</span><span id="emailUpdatesLabel">Email updates: On</span></button>
       </div>

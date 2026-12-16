@@ -195,11 +195,12 @@ async function sendConfirmNudges(supabase, opts) {
 async function pushReminder(supabase, r, text, url) {
   if (r.user_id) await saveInbox(r.user_id, { title: text.title, body: text.body, url: url || './index.html' });
   if (!r.user_id || !process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
-  const { data: subs } = await supabase
+  let { data: subs } = await supabase
     .from('push_subscriptions')
-    .select('endpoint, p256dh, auth')
+    .select('endpoint, p256dh, auth, prefs')
     .eq('user_id', r.user_id);
-  if (!subs || !subs.length) return 0;
+  subs = (subs || []).filter(function (x) { return !(x.prefs && x.prefs.reminders === false); });
+  if (!subs.length) return 0;
   const payload = JSON.stringify({ title: text.title, body: text.body, url: url || './index.html' });
   let pushed = 0;
   await Promise.all(subs.map(async function (sub) {

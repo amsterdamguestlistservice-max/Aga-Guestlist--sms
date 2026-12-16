@@ -11,6 +11,8 @@ const webpush = require('web-push');
 const { sendPush: sendAnyPush } = require('./_push');
 const { findEvent, loadEvents } = require('./_events');
 
+function wantsPush(sub, cat) { const p = sub && sub.prefs; return !(p && p[cat] === false); }
+
 // Early access: before ev.publicFrom only members (Silver+, 50 points) may see a
 // party, so public pushes skip it until then.
 function isPublicNow(e) { return !e.secret && !(e.publicFrom && Date.now() < Date.parse(e.publicFrom)); }
@@ -68,8 +70,8 @@ async function maybeSendLastSpots(supabase, record) {
 
     const { data: subs } = await supabase
       .from('push_subscriptions')
-      .select('endpoint, p256dh, auth, user_id');
-    const targets = (subs || []).filter(function (s) { return !s.user_id || !claimed.has(s.user_id); });
+      .select('endpoint, p256dh, auth, user_id, prefs');
+    const targets = (subs || []).filter(function (s) { return (!s.user_id || !claimed.has(s.user_id)) && wantsPush(s, 'reminders'); });
 
     webpush.setVapidDetails('mailto:amsterdamguestlistservice@outlook.com', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     const payload = JSON.stringify({
@@ -140,8 +142,8 @@ async function sendTonightPush(supabase, opts) {
     const ids = tonight.map(function (t) { return t.ev.id; });
     const { data: claims } = await supabase.from('guestlist_claims').select('user_id').in('event_id', ids);
     const claimed = new Set((claims || []).map(function (c) { return c.user_id; }));
-    const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id');
-    const targets = (subs || []).filter(function (s) { return !s.user_id || !claimed.has(s.user_id); });
+    const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs');
+    const targets = (subs || []).filter(function (s) { return (!s.user_id || !claimed.has(s.user_id)) && wantsPush(s, 'reminders'); });
 
     if (opts.dryRun) return { dryRun: true, title: title, body: body, events: ids, recipients: targets.length };
 
@@ -201,7 +203,8 @@ async function sendWeeklyPush(supabase, opts) {
     const title = 'This week in Amsterdam 🔑';
     const body = byDay.map(function (x) { return x.d + ': ' + x.n.join(', '); }).join(' · ') + '. Get on the guestlist in one tap.';
 
-    const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id');
+    const { data: allSubs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs');
+    const subs = (allSubs || []).filter(function (x) { return wantsPush(x, 'parties'); });
     if (opts.dryRun) return { dryRun: true, title: title, body: body, recipients: (subs || []).length };
 
     const { data: flag } = await supabase.from('app_flags').select('value').eq('key', 'weekly_push').maybeSingle();
@@ -272,7 +275,8 @@ async function sendNewEventsPush(supabase, opts) {
       url = './index.html';
     }
 
-    const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id');
+    const { data: allSubs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs');
+    const subs = (allSubs || []).filter(function (x) { return wantsPush(x, 'parties'); });
     if (opts.dryRun) return { dryRun: true, title: title, body: body, events: fresh.map(function (e) { return e.id; }), recipients: (subs || []).length };
 
     // Remember first so a parallel run never announces twice.
@@ -337,7 +341,8 @@ async function announceEarlyToMembers(supabase, earlyEvents) {
     if (!fresh.length) return { skipped: 'nothing_new' };
     await supabase.from('app_flags').upsert({ key: 'known_early_events', value: JSON.stringify(known.concat(fresh.map(function (e) { return e.id; }))), updated_at: new Date().toISOString() });
     const members = await memberUserIds(supabase);
-    const { data: subs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id');
+    const { data: allSubs } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs');
+    const subs = (allSubs || []).filter(function (x) { return wantsPush(x, 'parties'); });
     const mine = (subs || []).filter(function (s) { return s.user_id && members.has(s.user_id); });
     const ev = fresh[0];
     const venue = String(ev.venue || '').split(' · ')[0];

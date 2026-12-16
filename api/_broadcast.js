@@ -56,10 +56,10 @@ module.exports = async function handler(req, res) {
       result = { audience: 'admins', sent: await pushToAdmins(payload) };
     } else {
       webpush.setVapidDetails('mailto:amsterdamguestlistservice@outlook.com', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-      const { data: allSubs, error } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id');
+      const { data: allSubs, error } = await supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id, prefs');
       if (error) throw new Error(error.message);
       // audience 'not_on:<event_id>' skips everyone who already holds a spot on that guestlist.
-      let subs = allSubs || [];
+      let subs = (allSubs || []).filter(function (x) { return !(x.prefs && x.prefs.parties === false); });
       const aud = String(record.audience || '');
       if (aud.indexOf('not_on:') === 0) {
         const evIds = aud.slice(7).split(',').filter(Boolean);

@@ -1248,10 +1248,15 @@ function ageLabel(ev){
 }
 const SAVED_KEY = 'ags_saved_events';
 function savedSet(){ try{ return new Set(JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')); } catch(e){ return new Set(); } }
+function syncSavedRemote(id, on){
+  if(!supabaseClient || !currentUser) return;
+  try{ (on ? supabaseClient.from('saved_events').upsert({ user_id: currentUser.id, event_id: id }, { onConflict: 'user_id,event_id' }) : supabaseClient.from('saved_events').delete().eq('user_id', currentUser.id).eq('event_id', id)).then(function(){}, function(){}); } catch(e){}
+}
 function toggleSaved(id){
   const set = savedSet();
   if(set.has(id)) set.delete(id); else set.add(id);
   try{ localStorage.setItem(SAVED_KEY, JSON.stringify(Array.from(set))); } catch(e){}
+  syncSavedRemote(id, set.has(id));
   return set.has(id);
 }
 function isWeekendEvent(ev){
@@ -3739,7 +3744,7 @@ function showAccountPanel(user){
   setTimeout(logOpen, 800);
   if(notifyBtn) notifyBtn.hidden = false;
   loadInbox();
-  linkPushSubscriptionToAccount();
+  linkPushSubscriptionToAccount().then(loadServerPrefsAndSaved, loadServerPrefsAndSaved);
   if(typeof salonInit === 'function') salonInit(user);
   if(typeof window.agsAdminCheck === 'function') window.agsAdminCheck();
   setTimeout(renderPushNudges, 600);
@@ -3853,6 +3858,46 @@ async function linkPushSubscriptionToAccount(){
     console.warn('Could not link push subscription to account.', err);
   }
 }
+
+
+/* ---------- Notification preferences + saved parties synced to the account ---------- */
+const PUSH_PREFS_KEY = 'ags_push_prefs';
+function pushPrefs(){ try{ return JSON.parse(localStorage.getItem(PUSH_PREFS_KEY) || '{}') || {}; } catch(e){ return {}; } }
+function renderPushPrefs(){
+  const box = document.getElementById('pushPrefs'); if(!box) return;
+  box.hidden = !currentUser;
+  const p = pushPrefs();
+  box.querySelectorAll('[data-pref]').forEach(function(b){ const on = p[b.getAttribute('data-pref')] !== false; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+}
+async function savePushPrefs(p){
+  try{ localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(p)); } catch(e){}
+  if(supabaseClient && currentUser){ try{ await supabaseClient.from('push_subscriptions').update({ prefs: p }).eq('user_id', currentUser.id); } catch(e){} }
+}
+async function loadServerPrefsAndSaved(){
+  if(!supabaseClient || !currentUser) return;
+  try{
+    const { data } = await supabaseClient.from('push_subscriptions').select('prefs').eq('user_id', currentUser.id).limit(1);
+    const sp = data && data[0] && data[0].prefs;
+    if(sp && Object.keys(sp).length){ try{ localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(sp)); } catch(e){} }
+    else { const lp = pushPrefs(); if(Object.keys(lp).length) savePushPrefs(lp); }
+  } catch(e){}
+  try{
+    const { data: rows } = await supabaseClient.from('saved_events').select('event_id');
+    const remote = new Set((rows || []).map(function(r){ return r.event_id; }));
+    const local = savedSet();
+    const missing = Array.from(local).filter(function(id){ return !remote.has(id); });
+    if(missing.length) await supabaseClient.from('saved_events').upsert(missing.map(function(id){ return { user_id: currentUser.id, event_id: id }; }), { onConflict: 'user_id,event_id' });
+    remote.forEach(function(id){ local.add(id); });
+    try{ localStorage.setItem(SAVED_KEY, JSON.stringify(Array.from(local))); } catch(e){}
+  } catch(e){}
+  renderPushPrefs();
+}
+document.addEventListener('click', function(e){
+  const b = e.target.closest('#pushPrefs [data-pref]'); if(!b) return;
+  const p = pushPrefs(), k = b.getAttribute('data-pref');
+  p[k] = p[k] === false ? true : false;
+  savePushPrefs(p); renderPushPrefs();
+});
 
 document.getElementById('authTabLogin').addEventListener('click', function(){
   this.classList.add('is-active');
