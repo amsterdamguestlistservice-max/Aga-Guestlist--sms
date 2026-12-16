@@ -15,7 +15,7 @@ let cache = { at: 0, events: [] };
 async function loadEvents() {
   if (Date.now() - cache.at < 10 * 60 * 1000 && cache.events.length) return cache.events;
   try {
-    const res = await fetch(SITE + '/app/app.js', { headers: { 'Cache-Control': 'no-cache' } });
+    const res = await fetch(SITE + '/app/app.js', { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return cache.events;
     const src = await res.text();
     const start = src.indexOf('const EVENTS = [');
