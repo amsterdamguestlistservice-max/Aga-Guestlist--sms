@@ -1376,7 +1376,9 @@ function renderVenueFilter(){
   const anyForYou = getSortedEvents().some(isForYou);
   const anyNye = getSortedEvents().some(isNye);
   const anyWeekend = getSortedEvents().some(isWeekendEvent), anySaved = getSortedEvents().some(function(e){ return savedSet().has(e.id); });
+  const anyTonight = getSortedEvents().some(function(e){ return String(e.date).slice(0, 10) === todayAmsterdam(); });
   const pills = [{ kind:'all', val:'All', label:'All' }]
+    .concat(anyTonight ? [{ kind:'tonight', val:'1', label:'Tonight' }] : [])
     .concat(anyWeekend ? [{ kind:'weekend', val:'1', label:'This weekend' }] : [])
     .concat([{ kind:'list', val:'1', label:'Guestlist' }, { kind:'tickets', val:'1', label:'Tickets' }])
     .concat(anySaved ? [{ kind:'saved', val:'1', label:'\u2665 Saved' }] : [])
@@ -1404,6 +1406,11 @@ function renderVenueFilter(){
   if(parts[0] !== 'all') filterEventsByVenue(parts.slice(1).join('|'), parts[0]);
 }
 
+function cardIsTonight(card){
+  const id = card.dataset.eventId; if(!id) return false;
+  const ev = EVENTS.find(function(e){ return e.id === id; });
+  return !!ev && String(ev.date).slice(0, 10) === todayAmsterdam();
+}
 function filterEventsByVenue(venueName, kind){
   kind = kind || (venueName === 'All' ? 'all' : 'venue');
   document.querySelectorAll('#eventList .event-card').forEach(function(card){
@@ -1411,6 +1418,7 @@ function filterEventsByVenue(venueName, kind){
       : kind === 'foryou' ? card.dataset.foryou === '1'
       : kind === 'nye' ? card.dataset.nye === '1'
       : kind === 'weekend' ? card.dataset.weekend === '1'
+      : kind === 'tonight' ? cardIsTonight(card)
       : kind === 'list' ? card.dataset.list === '1'
       : kind === 'tickets' ? card.dataset.tickets === '1'
       : kind === 'saved' ? card.dataset.saved === '1'
@@ -2052,6 +2060,8 @@ function openEventSheet(ev){
       actions += '<a class="btn' + (ticketsPrimary ? ' btn--solid' : '') + '" href="' + ticketHref + '" target="_blank" rel="noopener" data-track="tickets" data-event-id="' + (ev.id || '') + '">' + (ev.ticketButtonLabel || 'Buy Tickets') + '</a>';
     }
     actions += tableBtnHtml(ev, true);
+    actions = '<div class="sheet__bar">' + actions + '</div>';
+    actions = actions.replace(/^<div class="sheet__bar">(<div class="sheet__social-proof">.*?<\/div>)/, '$1<div class="sheet__bar">');
     actions += '<div class="sheet__quiet-actions">' +
       '<button type="button" class="sheet__quiet" id="sheetCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Add to calendar</button>' +
       '<button type="button" class="sheet__quiet" id="sheetShareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 13v8h14v-8"/></svg>Share</button>' +
