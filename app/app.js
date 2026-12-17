@@ -1385,15 +1385,37 @@ document.querySelectorAll('.app-tabbar button').forEach(function(btn){
 // these days (month-day rules, so it keeps working every year). An event can also
 // set ev.special = ['kings'] to be added by hand. NYE keeps its own pill/page.
 const SPECIAL_DAYS = [
-  { id:'halloween', label:'\uD83C\uDF83 Halloween', days:['10-30','10-31'] },
-  { id:'xmas', label:'\uD83C\uDF84 Christmas', days:['12-24','12-25','12-26'] },
-  { id:'valentine', label:'\uD83D\uDC98 Valentine\u2019s', days:['02-13','02-14'] },
-  { id:'kings', label:'\uD83D\uDC51 King\u2019s Day', days:['04-26','04-27'] }
+  { id:'valentine', label:'\uD83D\uDC98 Valentine\u2019s', md:['02-13','02-14'] },
+  { id:'carnival', label:'\uD83C\uDFAD Carnival', easter:[-50,-49,-48,-47] },
+  { id:'easter', label:'\uD83D\uDC23 Easter', easter:[-2,-1,0,1] },
+  { id:'kings', label:'\uD83D\uDC51 King\u2019s Day', md:['04-26','04-27'] },
+  { id:'liberation', label:'\uD83C\uDDF3\uD83C\uDDF1 Liberation Day', md:['05-05'] },
+  { id:'halloween', label:'\uD83C\uDF83 Halloween', md:['10-30','10-31'] },
+  { id:'sinterklaas', label:'\uD83C\uDF81 Sinterklaas', md:['12-05'] },
+  { id:'xmas', label:'\uD83C\uDF84 Christmas', md:['12-24','12-25','12-26'] }
 ];
-function specialDaysOf(ev){
-  const md = String(ev.date).slice(5, 10), out = [];
-  SPECIAL_DAYS.forEach(function(sd){ if(sd.days.indexOf(md) >= 0 || (ev.special && ev.special.indexOf(sd.id) >= 0)) out.push(sd.id); });
+function easterSunday(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(y, mo - 1, da);
+}
+function specialDates(sd, y){
+  const out = [];
+  (sd.md || []).forEach(function(md){ out.push(y + '-' + md); });
+  (sd.easter || []).forEach(function(off){ out.push(new Date(easterSunday(y) + off * 864e5).toISOString().slice(0, 10)); });
   return out;
+}
+function specialDaysOf(ev){
+  const day = String(ev.date).slice(0, 10), y = Number(day.slice(0, 4)), out = [];
+  SPECIAL_DAYS.forEach(function(sd){ if(specialDates(sd, y).indexOf(day) >= 0 || (ev.special && ev.special.indexOf(sd.id) >= 0)) out.push(sd.id); });
+  return out;
+}
+// Pills in the order the days come up next, so the nearest one is first.
+function specialDaysSorted(){
+  const today = todayAmsterdam(), y = Number(today.slice(0, 4));
+  const next = function(sd){ return specialDates(sd, y).concat(specialDates(sd, y + 1)).filter(function(d){ return d >= today; }).sort()[0] || '9999'; };
+  return SPECIAL_DAYS.slice().sort(function(a, b){ return next(a) < next(b) ? -1 : 1; });
 }
 
 // Venue filter pills above the full event list — lets a visitor
@@ -1423,7 +1445,7 @@ function renderVenueFilter(){
     .concat(anySaved ? [{ kind:'saved', val:'1', label:'\u2665 Saved' }] : [])
     .concat(anyForYou ? [{ kind:'foryou', val:'1', label:'✨ For you' }] : [])
     .concat(anyNye ? [{ kind:'nye', val:'1', label:'🥂 NYE' }] : [])
-    .concat(SPECIAL_DAYS.map(function(sd){ return { kind:'special', val:sd.id, label:sd.label }; }))
+    .concat(specialDaysSorted().map(function(sd){ return { kind:'special', val:sd.id, label:sd.label }; }))
     .concat(genres.map(function(g){ return { kind:'genre', val:g, label:'♫ ' + g }; }))
     .concat(venues.map(function(v){ return { kind:'venue', val:v, label:v }; }));
   const active = wrap.dataset.active || 'all|All';
