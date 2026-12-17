@@ -1423,7 +1423,7 @@ function renderVenueFilter(){
     .concat(anySaved ? [{ kind:'saved', val:'1', label:'\u2665 Saved' }] : [])
     .concat(anyForYou ? [{ kind:'foryou', val:'1', label:'✨ For you' }] : [])
     .concat(anyNye ? [{ kind:'nye', val:'1', label:'🥂 NYE' }] : [])
-    .concat(SPECIAL_DAYS.filter(function(sd){ return getSortedEvents().some(function(e){ return specialDaysOf(e).indexOf(sd.id) >= 0; }); }).map(function(sd){ return { kind:'special', val:sd.id, label:sd.label }; }))
+    .concat(SPECIAL_DAYS.map(function(sd){ return { kind:'special', val:sd.id, label:sd.label }; }))
     .concat(genres.map(function(g){ return { kind:'genre', val:g, label:'♫ ' + g }; }))
     .concat(venues.map(function(v){ return { kind:'venue', val:v, label:v }; }));
   const active = wrap.dataset.active || 'all|All';
@@ -1472,6 +1472,16 @@ function filterEventsByVenue(venueName, kind){
       : card.dataset.venue === venueName;
     card.classList.toggle('is-filtered-out', !matches);
   });
+  // Special-day pill with no party yet: say so instead of showing an empty list.
+  const listEl = document.getElementById('eventList');
+  let note = document.getElementById('specialEmpty');
+  const none = kind === 'special' && !document.querySelector('#eventList .event-card:not(.is-filtered-out):not(.is-search-out)');
+  if(listEl && none){
+    if(!note){ note = document.createElement('p'); note.id = 'specialEmpty'; note.style.cssText = 'text-align:center;color:rgba(255,255,255,.6);padding:28px 20px;font-size:14px;'; listEl.parentNode.insertBefore(note, listEl); }
+    const sd = SPECIAL_DAYS.find(function(x){ return x.id === venueName; });
+    note.textContent = 'No parties on ' + (sd ? sd.label.replace(/^\S+\s/, '') : 'this day') + ' yet. We add them as soon as they are announced.';
+    note.style.display = '';
+  } else if(note){ note.style.display = 'none'; }
   document.querySelectorAll('#eventList .night-head').forEach(function(head){
     let el = head.nextElementSibling, any = false;
     while(el && !el.classList.contains('night-head')){
