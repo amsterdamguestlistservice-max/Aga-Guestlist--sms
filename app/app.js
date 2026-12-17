@@ -2140,6 +2140,7 @@ function openEventSheet(ev){
     actions += tableBtnHtml(ev, true);
     actions = '<div class="sheet__bar">' + actions + '</div>';
     actions = actions.replace(/^<div class="sheet__bar">(<div class="sheet__social-proof">.*?<\/div>)/, '$1<div class="sheet__bar">');
+    actions = birthdaySheetNote(ev) + actions;
     actions += '<div class="sheet__quiet-actions">' +
       '<button type="button" class="sheet__quiet" id="sheetCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Add to calendar</button>' +
       '<button type="button" class="sheet__quiet" id="sheetShareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 13v8h14v-8"/></svg>Share</button>' +
@@ -7230,7 +7231,7 @@ async function loadMemberMeta(){
   try{
     const { data } = await supabaseClient.rpc('my_member_meta');
     const row = Array.isArray(data) ? data[0] : data;
-    if(row){ MY_MEMBER_NO = row.member_no || null; MY_VERIFIED = !!row.verified; MY_CREATOR = !!row.creator; MY_BDAY_WEEK = !!row.birthday_week; try{ renderAcctBday(); } catch(e){} }
+    if(row){ MY_MEMBER_NO = row.member_no || null; MY_VERIFIED = !!row.verified; MY_CREATOR = !!row.creator; MY_BDAY_WEEK = !!row.birthday_week; try{ renderAcctBday(); renderBdayVenue(); } catch(e){} }
     renderVerifiedBadge();
     loadMyBirthday();
   } catch(e){}
@@ -7248,6 +7249,55 @@ function renderVerifiedBadge(){
 }
 /* ---- Birthday perk: priority in your birthday week + a message from Keurten ---- */
 const BDAY_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+/* ---- Birthday venue of the month (the venue "Birthday" package) ----
+   One venue per month. Key = 'YYYY-MM' (Amsterdam time). `venue` must match the
+   venue name of its EVENTS entries (the part before any "·"). `offer` is what a
+   birthday group gets on top of free entry, agreed with the venue (English).
+   Example: '2027-01': { venue: 'Oliva', offer: 'A free bottle of prosecco for your group' } */
+const BIRTHDAY_VENUES = {
+};
+function birthdayVenueNow(){
+  const b = BIRTHDAY_VENUES[todayAmsterdam().slice(0, 7)];
+  return b && b.venue && b.offer ? b : null;
+}
+function isBirthdayVenueEvent(ev){
+  const b = birthdayVenueNow();
+  return !!(b && ev && ev.venue && eventVenueName(ev) === b.venue);
+}
+function nextBirthdayVenueEvent(){
+  const b = birthdayVenueNow(); if(!b) return null;
+  const list = EVENTS.filter(function(ev){ return isBirthdayVenueEvent(ev) && !isPastEvent(ev); });
+  list.sort(function(a, c){ return String(a.date).localeCompare(String(c.date)); });
+  return list[0] || null;
+}
+// Note in the party sheet: birthday guests see their offer; everyone else sees the venue is this month's birthday venue.
+function birthdaySheetNote(ev){
+  if(!isBirthdayVenueEvent(ev) || isPastEvent(ev) || ev.guestlistStatus === 'none') return '';
+  const b = birthdayVenueNow();
+  if(currentUser && MY_BDAY_WEEK){
+    return '<div class="sheet__bday"><b>🎂 Your birthday offer</b><span>' + escHtml(b.offer) + ', on top of free entry. Request your spot with your friends and we’ll tell the venue it’s your birthday.</span></div>';
+  }
+  return '<div class="sheet__bday"><b>🎂 Birthday venue of ' + BDAY_MONTHS[Number(todayAmsterdam().slice(5, 7)) - 1] + '</b><span>Celebrating your birthday here? In your birthday week: ' + escHtml(b.offer.charAt(0).toLowerCase() + b.offer.slice(1)) + '.</span></div>';
+}
+// Card on the home screen in your birthday week.
+function renderBdayVenue(){
+  const el = document.getElementById('bdayVenue'); if(!el) return;
+  const b = birthdayVenueNow();
+  const key = 'ags_bday_venue_x_' + todayAmsterdam().slice(0, 7) + '_' + (currentUser && currentUser.id);
+  let off = false;
+  try{ off = !!localStorage.getItem(key); } catch(e){}
+  if(!currentUser || !MY_BDAY_WEEK || !b || off){ el.hidden = true; el.innerHTML = ''; return; }
+  const next = nextBirthdayVenueEvent();
+  const fn = myFirstName();
+  el.innerHTML = '<div class="push-nudge__bell">🎂</div><div class="push-nudge__txt"><b>Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b>Celebrate at ' + escHtml(b.venue) + ': ' + escHtml(b.offer.charAt(0).toLowerCase() + b.offer.slice(1)) + ', on top of free entry.</div>' +
+    (next ? '<button type="button" class="push-nudge__go" id="bdayVenueGo">See party</button>' : '') +
+    '<button type="button" class="push-nudge__x" id="bdayVenueX" aria-label="Dismiss">✕</button>';
+  el.hidden = false;
+  const go = document.getElementById('bdayVenueGo');
+  if(go) go.addEventListener('click', function(){ const ev = nextBirthdayVenueEvent(); if(ev) openEventSheet(ev); });
+  document.getElementById('bdayVenueX').addEventListener('click', function(){ try{ localStorage.setItem(key, '1'); } catch(e){} el.hidden = true; el.innerHTML = ''; });
+}
 function bdayPickHtml(id, b){
   let m = '<select id="' + id + 'M" aria-label="Birthday month"><option value="">Month</option>';
   BDAY_MONTHS.forEach(function(n, i){ m += '<option value="' + (i + 1) + '"' + (b && b.month === i + 1 ? ' selected' : '') + '>' + n + '</option>'; });
@@ -7953,7 +8003,9 @@ function renderAcctBday(){
   if(!el) return;
   if(!currentUser || typeof MY_BDAY_WEEK === 'undefined' || !MY_BDAY_WEEK){ el.hidden = true; el.innerHTML = ''; return; }
   const fn = myFirstName();
-  el.innerHTML = '<b>\ud83c\udf82 Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b><span>Your guestlist requests go first all week. Have a great one.</span>';
+  const bv = birthdayVenueNow();
+  el.innerHTML = '<b>\ud83c\udf82 Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b><span>Your guestlist requests go first all week. Have a great one.</span>' +
+    (bv ? '<span>Celebrate at ' + escHtml(bv.venue) + ': ' + escHtml(bv.offer.charAt(0).toLowerCase() + bv.offer.slice(1)) + ', on top of free entry.</span>' : '');
   el.hidden = false;
 }
 function renderAccountExtras(){
