@@ -904,6 +904,25 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "nema-2027-01-02",
+    name: "NEMA presents Mystery Guest",
+    date: "2027-01-02",
+    time: "23:00",
+    venue: "MEWE · Amsterdam",
+    image: "events/nema-2027-01-02.jpg",
+    clip: { mp4: "events/nema-2027-01-02.mp4", poster: "events/nema-2027-01-02-poster.jpg" },
+    description: "NEMA presents Mystery Guest at MEWE Amsterdam (Korte Leidsedwarsstraat 14). Afro House / Afro Tech with Levi Kara, Jullius, Hak and Bastik. From 23:00. Men 21+, women 18+.",
+    guestlistStatus: "limited",
+    minAge: 18,
+    minAgeMen: 21,
+    minAgeWomen: 18,
+    guestGenderRequired: true,
+    ticketUrl: "#",
+    guestlistUrl: "#guestlist",
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "nema-2026-12-05",
     name: "NEMA",
     date: "2026-12-05",
