@@ -7276,7 +7276,8 @@ function birthdaySheetNote(ev){
   const mine = currentUser && MY_BDAY_WEEK;
   return '<div class="sheet__bday"><b>🎂 ' + (mine ? 'Celebrate your birthday here' : 'Birthday venue of ' + BDAY_MONTHS[Number(todayAmsterdam().slice(5, 7)) - 1]) + '</b>' +
     '<span>' + (mine ? 'It’s your birthday week. ' : 'Want to celebrate your birthday here? ') + 'Message us and we’ll tell you the birthday perks for you and your group.</span>' +
-    '<a class="sheet__bday-go" href="' + birthdayWaLink(b, ev) + '" target="_blank" rel="noopener">Ask about birthday perks →</a></div>';
+    '<a class="btn btn--table sheet__bday-btn" href="' + birthdayWaLink(b, ev) + '" target="_blank" rel="noopener" data-track="birthday" data-event-id="' + (ev.id || '') + '">' +
+      '<span class="btn--table__ico" aria-hidden="true">🎂</span><span class="btn--table__txt"><b>WhatsApp us</b></span><span class="btn--table__go" aria-hidden="true">→</span></a></div>';
 }
 // Card on the home screen in your birthday week.
 function renderBdayVenue(){
@@ -7287,8 +7288,9 @@ function renderBdayVenue(){
   try{ off = !!localStorage.getItem(key); } catch(e){}
   if(!currentUser || !MY_BDAY_WEEK || !b || off){ el.hidden = true; el.innerHTML = ''; return; }
   const fn = myFirstName();
-  el.innerHTML = '<div class="push-nudge__bell">🎂</div><div class="push-nudge__txt"><b>Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b>Want to celebrate at ' + escHtml(b.venue) + '? Message us and we’ll tell you the perks for you and your group.</div>' +
-    '<a class="push-nudge__go" href="' + birthdayWaLink(b) + '" target="_blank" rel="noopener">Message us</a>' +
+  el.innerHTML = '<a class="bday-venue__link" href="' + birthdayWaLink(b) + '" target="_blank" rel="noopener" aria-label="Message AGS on WhatsApp about your birthday"></a>' +
+    '<div class="push-nudge__bell">🎂</div><div class="push-nudge__txt"><b>Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b>Want to celebrate at ' + escHtml(b.venue) + '? Message us and we’ll tell you the perks for you and your group.</div>' +
+    '<span class="push-nudge__go" aria-hidden="true">WhatsApp</span>' +
     '<button type="button" class="push-nudge__x" id="bdayVenueX" aria-label="Dismiss">✕</button>';
   el.hidden = false;
   document.getElementById('bdayVenueX').addEventListener('click', function(){ try{ localStorage.setItem(key, '1'); } catch(e){} el.hidden = true; el.innerHTML = ''; });
