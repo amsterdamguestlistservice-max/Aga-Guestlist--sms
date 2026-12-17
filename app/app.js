@@ -832,6 +832,20 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "desire-2027-01-23",
+    name: "Desire",
+    date: "2027-01-23",
+    time: "23:00",
+    venue: "Chin Chin Club · Amsterdam",
+    description: "Desire at Chin Chin Club, Rozengracht 133. Line-up coming soon.",
+    guestlistStatus: "limited",
+    ticketUrl: "#",
+    guestlistUrl: "#guestlist",
+    flyerPending: true, // add the flyer when it's in
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "club-fair-2027-01-15",
     name: "Club Fair",
     date: "2027-01-15",
