@@ -7252,14 +7252,21 @@ const BDAY_MONTHS = ['January','February','March','April','May','June','July','A
 
 /* ---- Birthday venue of the month (the venue "Birthday" package) ----
    One venue per month. Key = 'YYYY-MM' (Amsterdam time). `venue` must match the
-   venue name of its EVENTS entries (the part before any "·"). `offer` is what a
-   birthday group gets on top of free entry, agreed with the venue (English).
-   Example: '2027-01': { venue: 'Oliva', offer: 'A free bottle of prosecco for your group' } */
+   venue name of its EVENTS entries (the part before any "·"). What a birthday group
+   gets on top of free entry is agreed with the venue first, per month (English):
+   `women` = offer when the birthday guest is a woman, `men` = when it's a man.
+   Example: '2027-01': { venue: 'Oliva', women: 'a free bottle for your group', men: 'a discount on a table or bottle' } */
 const BIRTHDAY_VENUES = {
 };
 function birthdayVenueNow(){
   const b = BIRTHDAY_VENUES[todayAmsterdam().slice(0, 7)];
-  return b && b.venue && b.offer ? b : null;
+  return b && b.venue && (b.women || b.men) ? b : null;
+}
+// "Ladies: a free bottle for your group. Gents: a discount on a table or bottle."
+function birthdayOfferHtml(b){
+  const cap = function(t){ t = String(t || '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
+  if(b.women && b.men) return '<b class="bday-offer__who">Ladies:</b> ' + escHtml(b.women) + '. <b class="bday-offer__who">Gents:</b> ' + escHtml(b.men) + '.';
+  return escHtml(cap(b.women || b.men)) + '.';
 }
 function isBirthdayVenueEvent(ev){
   const b = birthdayVenueNow();
@@ -7276,9 +7283,9 @@ function birthdaySheetNote(ev){
   if(!isBirthdayVenueEvent(ev) || isPastEvent(ev) || ev.guestlistStatus === 'none') return '';
   const b = birthdayVenueNow();
   if(currentUser && MY_BDAY_WEEK){
-    return '<div class="sheet__bday"><b>🎂 Your birthday offer</b><span>' + escHtml(b.offer) + ', on top of free entry. Request your spot with your friends and we’ll tell the venue it’s your birthday.</span></div>';
+    return '<div class="sheet__bday"><b>🎂 Your birthday offer</b><span>' + birthdayOfferHtml(b) + ' On top of free entry. Request your spot with your friends and we’ll tell the venue it’s your birthday.</span></div>';
   }
-  return '<div class="sheet__bday"><b>🎂 Birthday venue of ' + BDAY_MONTHS[Number(todayAmsterdam().slice(5, 7)) - 1] + '</b><span>Celebrating your birthday here? In your birthday week: ' + escHtml(b.offer.charAt(0).toLowerCase() + b.offer.slice(1)) + '.</span></div>';
+  return '<div class="sheet__bday"><b>🎂 Birthday venue of ' + BDAY_MONTHS[Number(todayAmsterdam().slice(5, 7)) - 1] + '</b><span>Celebrating here in your birthday week? ' + birthdayOfferHtml(b) + ' On top of free entry.</span></div>';
 }
 // Card on the home screen in your birthday week.
 function renderBdayVenue(){
@@ -7290,7 +7297,7 @@ function renderBdayVenue(){
   if(!currentUser || !MY_BDAY_WEEK || !b || off){ el.hidden = true; el.innerHTML = ''; return; }
   const next = nextBirthdayVenueEvent();
   const fn = myFirstName();
-  el.innerHTML = '<div class="push-nudge__bell">🎂</div><div class="push-nudge__txt"><b>Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b>Celebrate at ' + escHtml(b.venue) + ': ' + escHtml(b.offer.charAt(0).toLowerCase() + b.offer.slice(1)) + ', on top of free entry.</div>' +
+  el.innerHTML = '<div class="push-nudge__bell">🎂</div><div class="push-nudge__txt"><b>Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b>Celebrate at ' + escHtml(b.venue) + ', on top of free entry. ' + birthdayOfferHtml(b) + '</div>' +
     (next ? '<button type="button" class="push-nudge__go" id="bdayVenueGo">See party</button>' : '') +
     '<button type="button" class="push-nudge__x" id="bdayVenueX" aria-label="Dismiss">✕</button>';
   el.hidden = false;
@@ -8005,7 +8012,7 @@ function renderAcctBday(){
   const fn = myFirstName();
   const bv = birthdayVenueNow();
   el.innerHTML = '<b>\ud83c\udf82 Happy birthday week' + (fn ? ', ' + escHtml(fn) : '') + '</b><span>Your guestlist requests go first all week. Have a great one.</span>' +
-    (bv ? '<span>Celebrate at ' + escHtml(bv.venue) + ': ' + escHtml(bv.offer.charAt(0).toLowerCase() + bv.offer.slice(1)) + ', on top of free entry.</span>' : '');
+    (bv ? '<span>Celebrate at ' + escHtml(bv.venue) + ', on top of free entry. ' + birthdayOfferHtml(bv) + '</span>' : '');
   el.hidden = false;
 }
 function renderAccountExtras(){
