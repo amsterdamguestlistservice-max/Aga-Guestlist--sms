@@ -1381,6 +1381,21 @@ document.querySelectorAll('.app-tabbar button').forEach(function(btn){
   });
 });
 
+// Special days: a filter pill appears automatically when a party falls on one of
+// these days (month-day rules, so it keeps working every year). An event can also
+// set ev.special = ['kings'] to be added by hand. NYE keeps its own pill/page.
+const SPECIAL_DAYS = [
+  { id:'halloween', label:'\uD83C\uDF83 Halloween', days:['10-30','10-31'] },
+  { id:'xmas', label:'\uD83C\uDF84 Christmas', days:['12-24','12-25','12-26'] },
+  { id:'valentine', label:'\uD83D\uDC98 Valentine\u2019s', days:['02-13','02-14'] },
+  { id:'kings', label:'\uD83D\uDC51 King\u2019s Day', days:['04-26','04-27'] }
+];
+function specialDaysOf(ev){
+  const md = String(ev.date).slice(5, 10), out = [];
+  SPECIAL_DAYS.forEach(function(sd){ if(sd.days.indexOf(md) >= 0 || (ev.special && ev.special.indexOf(sd.id) >= 0)) out.push(sd.id); });
+  return out;
+}
+
 // Venue filter pills above the full event list — lets a visitor
 // narrow the list to one club. Pills are built from whichever venues
 // actually appear in EVENTS, so a new venue shows up automatically.
@@ -1408,6 +1423,7 @@ function renderVenueFilter(){
     .concat(anySaved ? [{ kind:'saved', val:'1', label:'\u2665 Saved' }] : [])
     .concat(anyForYou ? [{ kind:'foryou', val:'1', label:'✨ For you' }] : [])
     .concat(anyNye ? [{ kind:'nye', val:'1', label:'🥂 NYE' }] : [])
+    .concat(SPECIAL_DAYS.filter(function(sd){ return getSortedEvents().some(function(e){ return specialDaysOf(e).indexOf(sd.id) >= 0; }); }).map(function(sd){ return { kind:'special', val:sd.id, label:sd.label }; }))
     .concat(genres.map(function(g){ return { kind:'genre', val:g, label:'♫ ' + g }; }))
     .concat(venues.map(function(v){ return { kind:'venue', val:v, label:v }; }));
   const active = wrap.dataset.active || 'all|All';
@@ -1435,12 +1451,18 @@ function cardIsTonight(card){
   const ev = EVENTS.find(function(e){ return e.id === id; });
   return !!ev && String(ev.date).slice(0, 10) === todayAmsterdam();
 }
+function cardHasSpecial(card, id){
+  const evId = card.dataset.eventId; if(!evId) return false;
+  const ev = EVENTS.find(function(e){ return e.id === evId; });
+  return !!ev && specialDaysOf(ev).indexOf(id) >= 0;
+}
 function filterEventsByVenue(venueName, kind){
   kind = kind || (venueName === 'All' ? 'all' : 'venue');
   document.querySelectorAll('#eventList .event-card').forEach(function(card){
     const matches = kind === 'all' ? true
       : kind === 'foryou' ? card.dataset.foryou === '1'
       : kind === 'nye' ? card.dataset.nye === '1'
+      : kind === 'special' ? cardHasSpecial(card, venueName)
       : kind === 'weekend' ? card.dataset.weekend === '1'
       : kind === 'tonight' ? cardIsTonight(card)
       : kind === 'list' ? card.dataset.list === '1'
