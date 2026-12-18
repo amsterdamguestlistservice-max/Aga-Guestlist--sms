@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'website.amsterdamguestlistservice.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'website.amsterdamguestlistservice.app'
+        minSdk 24
+        targetSdk 36
+        // Bump both for every new upload to Google Play.
+        versionCode 1
+        versionName '1.0.0'
+
+        resValue 'string', 'app_name', 'AGS'
+        resValue 'string', 'launcher_name', 'AGS'
+        resValue 'string', 'host', 'www.amsterdamguestlistservice.website'
+        resValue 'string', 'start_url', 'https://www.amsterdamguestlistservice.website/app/'
+        resValue 'string', 'provider_authority', 'website.amsterdamguestlistservice.app.fileprovider'
+        resValue 'string', 'asset_statements',
+                '[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"], \\"target\\": {\\"namespace\\": \\"web\\", \\"site\\": \\"https://www.amsterdamguestlistservice.website\\"}}]'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

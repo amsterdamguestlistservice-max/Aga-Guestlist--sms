@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "website.amsterdamguestlistservice.app",
+      "sha256_cert_fingerprints": [
+        "1D:38:4F:22:F8:56:BD:63:1E:BE:20:9C:F1:D1:0E:28:65:C6:64:00:B5:1C:AF:BE:65:A9:F3:91:8C:5A:B1:5A"
+      ]
+    }
+  }
+]
