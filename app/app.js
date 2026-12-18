@@ -2800,7 +2800,7 @@ function eventNeedsGuestEmails(ev){
   return !!(ev && ev.guestEmailRequired);
 }
 function eventNeedsGender(ev){
-  return !!(ev && ev.guestGenderRequired);
+  return true; // every guestlist request asks man/woman, for the main guest and each added guest
 }
 function genderSelectHtml(cls, i, value){
   return '<select class="' + cls + '"' + (i ? ' data-i="' + i + '"' : '') + '>' +
@@ -4941,7 +4941,7 @@ function editEventFor(r){
 }
 function editFlags(){
   const ev = editingRequest ? editEventFor(editingRequest) : null;
-  return { email: !!(ev && ev.guestEmailRequired), gender: !!(ev && ev.guestGenderRequired) };
+  return { email: !!(ev && ev.guestEmailRequired), gender: true };
 }
 function openEditRequest(id){
   const r = myRequestsCache[id];
