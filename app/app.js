@@ -3825,6 +3825,7 @@ function showAccountPanel(user){
   loadMyRequests();
   loadMyPoints();
   loadMemberAccess();
+  loadLadiesAccess();
   loadMyPrefs();
   loadMyBadges();
   loadMyProfileCard();
@@ -8018,6 +8019,33 @@ function renderAcctBday(){
     (bv ? '<span>Want to celebrate at ' + escHtml(bv.venue) + '? <a href="' + birthdayWaLink(bv) + '" target="_blank" rel="noopener">Message us</a> for your birthday perks.</span>' : '');
   el.hidden = false;
 }
+/* AGS Ladies Only: private WhatsApp group, only shown to women.
+   A member counts as a woman when her account says so, or when her latest
+   guestlist request with a gender (filled in by her or tagged by an admin) says "woman". */
+const LADIES_GROUP_URL = 'https://chat.whatsapp.com/FZZYrPeMZA6GQZBZ02oKdN';
+async function loadLadiesAccess(){
+  const card = document.getElementById('ladiesCard');
+  if(!card) return;
+  card.hidden = true;
+  if(!LADIES_GROUP_URL || !currentUser) return;
+  let woman = ((currentUser.user_metadata || {}).gender === 'woman');
+  if(!woman){
+    try{
+      const { data } = await supabaseClient.from('guestlist_requests')
+        .select('gender').eq('user_id', currentUser.id).not('gender', 'is', null)
+        .order('created_at', { ascending: false }).limit(1);
+      woman = !!(data && data[0] && data[0].gender === 'woman');
+    } catch(e){ woman = false; }
+  }
+  if(!woman) return;
+  const btn = document.getElementById('ladiesCardBtn');
+  if(btn) btn.href = LADIES_GROUP_URL;
+  card.hidden = false;
+  if(/[?&]ladies=1/.test(location.search)) setTimeout(function(){ try{ card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){} }, 600);
+}
+// Deep link from the Ladies Only push: ./index.html?ladies=1 opens the account tab.
+try{ if(/[?&]ladies=1/.test(location.search)) setTimeout(function(){ switchTab('account'); }, 1200); } catch(e){}
+
 function renderAccountExtras(){
   renderAcctBday();
   renderAcctNext();

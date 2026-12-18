@@ -668,6 +668,11 @@ a.btn.btn--table::after{ content:""; position:absolute; inset:0; background:line
 .city-toggle__btn.is-active{ background:var(--gold); color:var(--black); }
 
 /* ===== The Backroom (members-only chat) ===== */
+.ladies-card{ border-radius:20px; border:1px solid rgba(214,175,120,.35); background:linear-gradient(145deg,#1a1210,#0b0908); box-shadow:0 0 40px rgba(200,150,90,.14); padding:18px; margin-bottom:14px; }
+.ladies-card[hidden]{ display:none; }
+.ladies-card__label{ font-size:var(--t-label, 11px); letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
+.ladies-card__copy{ font-size:13px; line-height:1.5; color:var(--muted); margin-bottom:12px; }
+.ladies-card__btn{ width:100%; text-align:center; }
 .salon-card{ border:1px solid var(--line); background:var(--charcoal); padding:16px; margin-bottom:14px; display:none; }
 .salon-card__label{ font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold); margin-bottom:6px; }
 .salon-card__copy{ font-size:13px; line-height:1.5; color:var(--muted); margin-bottom:12px; }
@@ -2854,6 +2859,12 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
           <button type="button" class="btn btn--solid" id="salonCardBtn" style="flex:1;">Join the Backroom</button>
           <span class="salon-badge" id="salonCardBadge">0</span>
         </div>
+      </div>
+
+      <div class="ladies-card" id="ladiesCard" hidden>
+        <div class="ladies-card__label">Ladies Only</div>
+        <p class="ladies-card__copy">AGS Ladies Only | Amsterdam: our private WhatsApp group just for the ladies. Ladies-only invites and party news land here first.</p>
+        <a class="btn btn--solid ladies-card__btn" id="ladiesCardBtn" href="#" target="_blank" rel="noopener" data-track="ladies_group">Join the Ladies group</a>
       </div>
 
       <h2 class="account-section">More</h2>
