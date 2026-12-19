@@ -131,6 +131,19 @@ module.exports = async function handler(req, res) {
   const record = payload.record || {};
   const oldRecord = payload.old_record || {};
 
+  // A guest just confirmed "I'm coming": tell the AGS team (admin devices only).
+  if (record.confirmed_at && !oldRecord.confirmed_at) {
+    const people = Math.max(1, Number(record.total_guests) || 1);
+    const who = ((record.first_name || '') + ' ' + (record.last_name || '')).trim() || 'A guest';
+    const adminPushed = await require('./_admin-push').pushToAdmins({
+      title: 'Confirmed · ' + (record.event_name || 'Guestlist'),
+      body: who + ' is coming (' + people + (people === 1 ? ' person)' : ' people)'),
+      url: '/admin/requests.html'
+    });
+    res.status(200).json({ ok: true, confirmed: true, adminPushed: adminPushed });
+    return;
+  }
+
   const newStatus = String(record.status || '').trim().toLowerCase();
   const oldStatus = String(oldRecord.status || '').trim().toLowerCase();
 
