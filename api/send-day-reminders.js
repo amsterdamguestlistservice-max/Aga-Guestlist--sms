@@ -162,13 +162,13 @@ async function sendRatePushes(supabase, opts) {
   return { asked: todoFirst.length, reminded: todoRemind.length, pushed: pushed };
 }
 
-// Evening run (Amsterdam 19:00 or later): guests approved for tonight who have
+// Party-day run (Amsterdam 17:00 or later): guests approved for tonight who have
 // not confirmed yet get one more nudge. Confirming is one tap; releasing frees
 // the spot for the waitlist. Once per request (confirm_nudge_sent_at).
 async function sendConfirmNudges(supabase, opts) {
   const now = new Date();
   const hour = Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }));
-  if (hour < 19 && !(opts && opts.force)) return { skipped: 'not_evening' };
+  if (hour < 17 && !(opts && opts.force)) return { skipped: 'not_evening' };
   const today = now.toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
   const { data: rows, error } = await supabase
     .from('guestlist_requests')
@@ -315,6 +315,14 @@ module.exports = async function handler(req, res) {
     let plannerPush = null;
     try { plannerPush = await sendPlannerPush(supabase); } catch (e) { plannerPush = { error: String(e && e.message || e) }; }
     // Evening run: "Tomorrow" reminder for guests approved for tomorrow.
+    // 17:00 Amsterdam cron (runs at 15:00 and 16:00 UTC so it holds in summer and winter time;
+    // the hour check skips the early one, and each request is only nudged once).
+    if (req.query && req.query.only === 'confirm') {
+      let confirmOnly = null;
+      try { confirmOnly = await sendConfirmNudges(supabase); } catch (e) { confirmOnly = { error: String(e && e.message || e) }; }
+      res.status(200).json({ ok: true, only: 'confirm', confirmNudges: confirmOnly });
+      return;
+    }
     let eveReminders = null;
     try { eveReminders = await sendEveReminders(supabase); } catch (e) { eveReminders = { error: String(e && e.message || e) }; }
     // Evening run: guests of tonight who still have not confirmed.
