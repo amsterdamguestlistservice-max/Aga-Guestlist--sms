@@ -5090,7 +5090,7 @@ async function saveEditRequest(){
   if(!age || parseInt(age, 10) < editMin){ editError('You must be ' + editMin + ' or older for this event.'); return; }
   if(!phone){ editError('Please fill in your phone number.'); return; }
   if(!email || email.indexOf('@') < 1){ editError('Please enter a valid email address.'); return; }
-  if((flags.gender || editingRequest.gender) && document.getElementById('erGenderWrap').style.display !== 'none' && !gender){ editError('Please select man or woman.'); return; }
+  if(!editingRequest._approvedMode && (flags.gender || editingRequest.gender) && document.getElementById('erGenderWrap').style.display !== 'none' && !gender){ editError('Please select man or woman.'); return; }
   const guests = [];
   for(let i = 0; i < editGuests.length; i++){
     const g = editGuests[i];
