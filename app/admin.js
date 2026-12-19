@@ -282,7 +282,7 @@
     '<div id="admErr" class="adm-err" hidden></div>' +
     '<button type="button" class="adm-live" id="admLive"><span class="adm-live__dot"></span><span class="adm-live__tx"><b id="admLiveNow">…</b><em id="admLiveSub">people in the app right now</em></span><span class="adm-live__go">›</span></button><div class="adm-live__list" id="admLiveList" hidden></div>' +
     '<div class="adm-sec">Today</div><div class="adm-grid" id="admStats"></div>' +
-    '<div class="adm-sec">Parties · overview</div><div id="admParties"></div>' +
+    '<div class="adm-sec">Parties · overview</div><div class="adm-tabs" id="admPtyWhen"></div><div id="admParties"></div>' +
     '<div class="adm-sec">Filter by party</div><div class="adm-filter" id="admFilter"></div>' +
     '<div class="adm-sec" id="admSecReq">Requests to review</div><div id="admReqs"></div>' +
     '<div class="adm-sec">Changed by guests</div><div id="admChanges"></div>' +
@@ -584,7 +584,8 @@
   }
 
   // ---------- parties overview + organiser export ----------
-  let PTY = [];
+  let PTY = [], PTY_WHEN = 'upcoming';
+  try { PTY_WHEN = localStorage.getItem('ags_admin_pty_when') || 'upcoming'; } catch (e) {}
   const ptyLayer = document.createElement('div'); ptyLayer.id = 'admParty'; ptyLayer.className = 'adm-layer'; document.body.appendChild(ptyLayer);
   async function loadParties(){
     const box = document.getElementById('admParties'); if(!box) return;
@@ -594,8 +595,13 @@
   function renderParties(){
     const box = document.getElementById('admParties'); if(!box) return;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
-    const list = PTY.filter(function(x){ return x.date >= today; }).slice(0, 12).concat(PTY.filter(function(x){ return x.date < today; }).slice(-3));
-    if(!list.length){ box.innerHTML = '<div class="adm-empty">No parties with requests yet.</div>'; return; }
+    const upc = PTY.filter(function(x){ return x.date >= today; });
+    const pst = PTY.filter(function(x){ return x.date < today; }).slice().reverse(); // newest first
+    const tabs = document.getElementById('admPtyWhen');
+    if(tabs) tabs.innerHTML = '<button type="button" data-ptywhen="upcoming" class="' + (PTY_WHEN === 'upcoming' ? 'on' : '') + '">Upcoming (' + upc.length + ')</button>' +
+      '<button type="button" data-ptywhen="past" class="' + (PTY_WHEN === 'past' ? 'on' : '') + '">Past (' + pst.length + ')</button>';
+    const list = PTY_WHEN === 'past' ? pst : upc;
+    if(!list.length){ box.innerHTML = '<div class="adm-empty">' + (PTY_WHEN === 'past' ? 'No past parties yet.' : 'No upcoming parties with requests.') + '</div>'; return; }
     box.innerHTML = list.map(function(x){
       const past = x.date < today, day = new Date(x.date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
       const pct = x.totalRequests ? Math.round(100 * x.approved / x.totalRequests) : 0;
@@ -619,6 +625,7 @@
       if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ prompt('Copy:', t); }); else prompt('Copy:', t); }
   });
   document.addEventListener('click', function(e){
+    const pw = e.target.closest('#admPtyWhen button[data-ptywhen]'); if(pw){ PTY_WHEN = pw.getAttribute('data-ptywhen'); try { localStorage.setItem('ags_admin_pty_when', PTY_WHEN); } catch (er) {} renderParties(); return; }
     const l = e.target.closest('[data-ptylist]'); if(l){ openPartyList(l.getAttribute('data-ptylist')); return; }
     const f = e.target.closest('[data-ptyfilter]'); if(f){ setParty(f.getAttribute('data-ptyfilter')); const r = document.getElementById('admSecReq'); if(r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });

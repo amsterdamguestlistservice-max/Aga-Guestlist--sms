@@ -32,9 +32,9 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ event: ev, date: date, requests: rows.length, people: people, text: lines.join('\n') });
       return;
     }
-    const from = new Date(Date.now() - 14 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Amsterdam' });
+    // All parties, also old ones, so past guestlists stay available for no-shows.
     const { data, error } = await sb.from('guestlist_requests')
-      .select('event_name, event_date, status, total_guests').gte('event_date', from).order('event_date', { ascending: true }).limit(8000);
+      .select('event_name, event_date, status, total_guests').order('event_date', { ascending: true }).limit(8000);
     if (error) throw error;
     const map = {};
     (data || []).forEach(function (r) {
