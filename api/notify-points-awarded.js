@@ -220,11 +220,12 @@ module.exports = async function handler(req, res) {
         }
       } catch (e) { /* the warning is optional, never block the penalty */ }
 
+      const dayText = shortDay(record.event_date);
       const pushed = await sendPush(
         supabase,
         record.user_id,
         'Amsterdam Guestlist Service',
-        'You were marked as a no-show for ' + eventName + '. ' +
+        'You were marked as a no-show for ' + eventName + (dayText ? ' on ' + dayText : '') + '. ' +
           (people > 1 ? people + ' people from your group didn\'t show up: ' : '') +
           '-' + penalty + ' points (total: ' + newPoints + ').' + policyLine
       );
@@ -237,7 +238,8 @@ module.exports = async function handler(req, res) {
     if (partialChange) {
       const change = -missingDelta * PARTIAL_NO_SHOW_PER_PERSON;
       const newPoints = await addPoints(supabase, record.user_id, change);
-      const eventName = record.event_name || 'your event';
+      const dayText = shortDay(record.event_date);
+      const eventName = (record.event_name || 'your event') + (dayText ? ' on ' + dayText : '');
       const body = missingDelta > 0
         ? (missingDelta === 1 ? '1 person' : missingDelta + ' people') + ' from your group did not show up at ' +
           eventName + '. ' + change + ' points (total: ' + newPoints + ').'
