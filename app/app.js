@@ -2183,11 +2183,53 @@ function openEventSheet(ev){
   document.body.style.overflow = 'hidden';
 }
 // Straight to the guestlist for one party (event sheet button, featured video).
+async function findActiveRequestFor(ev){
+  try{
+    if(!supabaseClient || !currentUser || !ev) return null;
+    const { data, error } = await supabaseClient
+      .from('guestlist_requests')
+      .select('id,status,event_name,event_date')
+      .eq('user_id', currentUser.id)
+      .eq('event_name', ev.name)
+      .eq('event_date', ev.date)
+      .in('status', ['Pending','Approved'])
+      .limit(1);
+    if(error || !data || !data.length) return null;
+    return data[0];
+  } catch(e){ return null; }
+}
+function showAlreadyRequested(ev, row){
+  const body = document.getElementById('quickBody');
+  if(!body){ switchTab('account'); return; }
+  const approved = String(row.status || '').toLowerCase() === 'approved';
+  body.innerHTML =
+    '<div class="quick-sheet__eyebrow">Guestlist</div>' +
+    '<div class="quick-sheet__title" id="quickTitle">' + escHtml(ev.name) + '</div>' +
+    '<div class="quick-sheet__meta">' + formatDate(ev.date) + ' · ' + escHtml(eventVenueName(ev)) + '</div>' +
+    '<p class="quick-sheet__note">You already have a request for this party' + (approved ? ' and you’re on the list.' : '.') + ' Want to bring friends? Add them to your existing request.</p>' +
+    '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="quickAddFriends">Add friends</button>' +
+    '<button type="button" class="btn" id="quickClose">OK</button></div>';
+  openQuickSheet();
+  document.getElementById('quickClose').addEventListener('click', closeQuickSheet);
+  document.getElementById('quickAddFriends').addEventListener('click', async function(){
+    closeQuickSheet();
+    switchTab('account');
+    try{ await loadMyRequests(true); } catch(e){}
+    openEditRequest(row.id);
+  });
+}
 async function startGuestlistFor(ev, fromSheet){
   if(typeof currentUser !== 'undefined' && !currentUser){
     // Browsing as a guest: the account is needed now. Remember the party.
     if(fromSheet) closeEventSheet();
     rememberEventAndLogin(ev);
+    return;
+  }
+  // One request per party: someone who already asked for this night adds friends to that request.
+  const existing = await findActiveRequestFor(ev);
+  if(existing){
+    if(fromSheet) closeEventSheet();
+    showAlreadyRequested(ev, existing);
     return;
   }
   const handled = await tryQuickRequest(ev);
