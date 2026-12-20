@@ -1121,6 +1121,35 @@ body{ background:#020202; }
 .club-grain{ position:fixed; inset:0; z-index:1; pointer-events:none; opacity:0.07; mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .app-main{ position:relative; z-index:2; }
+
+/* ---- Seasonal mood: Christmas (15-26 Dec) and New Year's Eve (27 Dec - 2 Jan). Switched on by JS (html[data-season]). ---- */
+.season-snow, .season-strip{ display:none; }
+html[data-season] .season-snow{ display:block; position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+.season-snow i{ position:absolute; top:-12px; width:5px; height:5px; border-radius:50%; background:#fff; opacity:.0; animation:season-fall linear infinite; will-change:transform,opacity; }
+html[data-season="nye"] .season-snow i{ background:var(--gold-light); width:4px; height:4px; box-shadow:0 0 8px rgba(230,200,117,.9); animation-name:season-rise; top:auto; bottom:-12px; }
+.season-snow i:nth-child(1){ left:6%;  animation-duration:11s; animation-delay:-2s; }
+.season-snow i:nth-child(2){ left:15%; animation-duration:14s; animation-delay:-7s; width:3px; height:3px; }
+.season-snow i:nth-child(3){ left:24%; animation-duration:10s; animation-delay:-4s; }
+.season-snow i:nth-child(4){ left:33%; animation-duration:16s; animation-delay:-9s; width:6px; height:6px; }
+.season-snow i:nth-child(5){ left:42%; animation-duration:12s; animation-delay:-1s; width:3px; height:3px; }
+.season-snow i:nth-child(6){ left:51%; animation-duration:15s; animation-delay:-6s; }
+.season-snow i:nth-child(7){ left:60%; animation-duration:11s; animation-delay:-10s; width:6px; height:6px; }
+.season-snow i:nth-child(8){ left:69%; animation-duration:13s; animation-delay:-3s; }
+.season-snow i:nth-child(9){ left:78%; animation-duration:17s; animation-delay:-8s; width:3px; height:3px; }
+.season-snow i:nth-child(10){ left:86%; animation-duration:12s; animation-delay:-5s; }
+.season-snow i:nth-child(11){ left:93%; animation-duration:14s; animation-delay:-11s; width:6px; height:6px; }
+.season-snow i:nth-child(12){ left:10%; animation-duration:18s; animation-delay:-13s; width:3px; height:3px; }
+@keyframes season-fall{ 0%{ transform:translate3d(0,-5vh,0); opacity:0; } 10%{ opacity:.85; } 90%{ opacity:.7; } 100%{ transform:translate3d(24px,108vh,0); opacity:0; } }
+@keyframes season-rise{ 0%{ transform:translate3d(0,5vh,0); opacity:0; } 15%{ opacity:1; } 85%{ opacity:.8; } 100%{ transform:translate3d(-18px,-108vh,0); opacity:0; } }
+html[data-season] .season-strip{ display:flex; align-items:center; gap:12px; margin:10px 16px 2px; padding:11px 14px; border:1px solid rgba(201,162,74,.38); border-radius:14px; background:linear-gradient(120deg, rgba(201,162,74,.14), rgba(255,255,255,.03)); }
+.season-strip__icon{ font-size:22px; line-height:1; }
+.season-strip__txt{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.season-strip__txt b{ font-family:var(--serif); font-size:19px; font-weight:500; color:var(--gold-light); letter-spacing:.01em; }
+.season-strip__txt span{ font-size:12.5px; color:var(--muted); }
+html[data-season="xmas"] .app-header{ box-shadow:0 1px 0 rgba(201,162,74,.28), 0 10px 26px rgba(150,18,40,.14); }
+html[data-season="nye"] .app-header{ box-shadow:0 1px 0 rgba(230,200,117,.4), 0 10px 26px rgba(201,162,74,.14); }
+@media (prefers-reduced-motion:reduce){ .season-snow i{ animation:none; display:none; } }
+
 .app-header{ background:rgba(3,3,3,0.62); backdrop-filter:blur(18px) saturate(1.4); -webkit-backdrop-filter:blur(18px) saturate(1.4); }
 .app-tabbar{ background:rgba(6,6,6,0.66); backdrop-filter:blur(20px) saturate(1.4); -webkit-backdrop-filter:blur(20px) saturate(1.4); }
 .app-tabbar button.is-active svg{ filter:drop-shadow(0 0 6px rgba(230,200,117,0.75)); }
@@ -2392,9 +2421,41 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
   <div class="splash__line"></div>
   <div class="splash__quote">Your night starts here.</div>
 </div>
+<script>
+/* Seasonal mood (Europe/Amsterdam dates). Preview with ?season=xmas, ?season=nye or ?season=off. */
+(function(){
+  try{
+    var q = (location.search.match(/[?&]season=(xmas|nye|off)/) || [])[1];
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Amsterdam', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()).split('-');
+    var y = +p[0], md = p[1] + '-' + p[2], season = '';
+    if(md >= '12-15' && md <= '12-26') season = 'xmas';
+    else if(md >= '12-27' || md <= '01-02') season = 'nye';
+    if(q) season = q === 'off' ? '' : q;
+    if(!season) return;
+    document.documentElement.setAttribute('data-season', season);
+    function fill(){
+      var t = document.getElementById('seasonTitle'), s = document.getElementById('seasonSub'), ic = document.getElementById('seasonIcon');
+      if(!t) return;
+      if(season === 'xmas'){
+        ic.textContent = '\uD83C\uDF84'; t.textContent = 'Merry Christmas'; s.textContent = 'From all of us at Amsterdam Guestlist Service.';
+      } else {
+        var ny = new Date(Date.UTC(md <= '01-02' ? y : y + 1, 0, 1)); // 1 Jan, next year
+        var days = Math.max(0, Math.ceil((ny.getTime() - Date.now()) / 86400000) - 1);
+        var yr = md <= '01-02' ? y : y + 1;
+        ic.textContent = '\u2728';
+        if(md <= '01-02'){ t.textContent = 'Happy New Year ' + yr; s.textContent = 'Here\u2019s to a great year of nights out.'; }
+        else if(md === '12-31'){ t.textContent = 'New Year\u2019s Eve'; s.textContent = 'Tonight we ring in ' + yr + '.'; }
+        else { t.textContent = days + (days === 1 ? ' day' : ' days') + ' to ' + yr; s.textContent = 'New Year\u2019s Eve is coming. Pick your night in the app.'; }
+      }
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
+  }catch(e){}
+})();
+</script>
 <script>try{ if(sessionStorage.getItem('ags_splash')) document.getElementById('splash').remove(); else sessionStorage.setItem('ags_splash','1'); }catch(e){}</script>
 <div class="club-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div>
 <div class="club-grain" aria-hidden="true"></div>
+<div class="season-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <header class="app-header">
   <img src="icon-192.png" alt="Amsterdam Guestlist Service">
@@ -2496,6 +2557,7 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(217,163,139,.16); }
       <h1 id="eventsHeadline">Upcoming Events</h1>
       <p id="eventsSub">Parties in Amsterdam.</p>
     </div>
+    <div class="season-strip" id="seasonStrip" aria-live="off"><span class="season-strip__icon" id="seasonIcon"></span><div class="season-strip__txt"><b id="seasonTitle"></b><span id="seasonSub"></span></div></div>
     <div class="city-toggle" id="cityToggle" hidden></div>
     <div class="next-night" id="nextNight" hidden><!-- rendered by JS --></div>
     <div class="story-head" id="storyHead" hidden><span>Stories</span><em>Tap to watch</em></div>
