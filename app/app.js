@@ -6883,6 +6883,23 @@ async function openNye(){
   try{ renderNyeBanner(); } catch(e){}
   setInterval(function(){ try{ renderNyeBanner(); } catch(e){} }, 60000);
   try{ if(/[?&]nye=1/.test(location.search)) setTimeout(openNye, 1200); } catch(e){}
+  // Spotlight: while the NYE parties are coming up, open the NYE page when the app opens (once a day, never over another screen).
+  let tries = 0;
+  function maybeOpenNye(){
+    try{
+      if(/[?&]nye=1/.test(location.search) || !nyeActive() || !nyeEvents().length || Date.now() > nyeMidnight()) return;
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Amsterdam' }).format(new Date());
+      const key = 'ags_nye_open_' + day;
+      try{ if(localStorage.getItem(key)) return; } catch(e){}
+      const busy = document.getElementById('heroIntro') || document.getElementById('freeIntro') || document.getElementById('onboarding') || document.getElementById('approvedMoment') ||
+        document.getElementById('nyePage') || document.body.classList.contains('is-gated') || document.body.classList.contains('hero-intro-open') ||
+        document.querySelector('#profileQuiz, #freeIntro, .free-intro, .tour.is-open, .onb, .sheet-overlay.is-open, .story-viewer.is-open, .week-intro.is-open, .week-intro.is-shown, #weekIntro, #welcomeOverlay.is-open, #notifyGateOverlay.is-open, #tonightOverlay.is-open');
+      if(busy){ if(++tries < 20) setTimeout(maybeOpenNye, 2000); return; }
+      try{ localStorage.setItem(key, '1'); } catch(e){}
+      openNye();
+    } catch(e){}
+  }
+  setTimeout(maybeOpenNye, 3000);
 })();
 
 (function(){ const b = document.getElementById('openSafeBtn'); if(b) b.addEventListener('click', function(){ openSafeNight(null); }); })();
