@@ -1,7 +1,7 @@
 {
   "name": "Amsterdam Guestlist Service",
   "short_name": "AGS",
-  "description": "Discover Amsterdam's best nightlife events, request guestlist access, and book tables — all in one app.",
+  "description": "Discover Amsterdam's best nightlife events, request guestlist access, and book tables \u2014 all in one app.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -33,5 +33,12 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "id": "/app/",
+  "lang": "en",
+  "categories": [
+    "lifestyle",
+    "entertainment",
+    "social"
   ]
 }
