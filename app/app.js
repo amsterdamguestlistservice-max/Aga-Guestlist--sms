@@ -5519,7 +5519,7 @@ function renderNightHero(box, r){
       const p2 = function(n){ return (n < 10 ? '0' : '') + n; };
       c.innerHTML = '<div><b>' + p2(h) + '</b><small>hours</small></div><div><b>' + p2(m) + '</b><small>min</small></div><div><b>' + p2(sec) + '</b><small>sec</small></div>';
       l.textContent = 'until doors open';
-    } else { c.innerHTML = ''; l.innerHTML = '<b style="color:#f6e7b0;font-size:15px;letter-spacing:.08em">Doors are open \u2014 enjoy your night</b>'; }
+    } else { c.innerHTML = ''; l.innerHTML = '<b style="color:#F2F2F4;font-size:15px;letter-spacing:.08em">Doors are open \u2014 enjoy your night</b>'; }
   }
   tick(); clearInterval(nightTimer); nightTimer = setInterval(function(){ if(!document.hidden) tick(); }, 1000);
 }
@@ -5885,18 +5885,18 @@ async function makeStoryImage(ev){
 
   // Club-light background
   x.fillStyle = '#050505'; x.fillRect(0, 0, W, H);
-  [[180, 320, 700, 'rgba(230,180,70,0.55)'], [980, 980, 760, 'rgba(210,20,60,0.5)'], [300, 1700, 720, 'rgba(120,50,230,0.45)']].forEach(function(b){
+  [[180, 320, 700, 'rgba(196,196,200,0.55)'], [980, 980, 760, 'rgba(210,20,60,0.5)'], [300, 1700, 720, 'rgba(120,50,230,0.45)']].forEach(function(b){
     const g = x.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2]); g.addColorStop(0, b[3]); g.addColorStop(1, 'rgba(0,0,0,0)');
     x.globalCompositeOperation = 'screen'; x.fillStyle = g; x.fillRect(0, 0, W, H);
   });
   x.globalCompositeOperation = 'source-over';
 
-  const gold = x.createLinearGradient(0, 0, 0, 160); gold.addColorStop(0, '#fff3cf'); gold.addColorStop(0.5, '#e6c875'); gold.addColorStop(1, '#b88a2e');
+  const gold = x.createLinearGradient(0, 0, 0, 160); gold.addColorStop(0, '#F2F2F4'); gold.addColorStop(0.5, '#F0F0F2'); gold.addColorStop(1, '#86868C');
 
   // Top: brand
   const logo = await loadImg('icon-192.png');
   if(logo){ x.save(); x.beginPath(); x.arc(W / 2, 170, 62, 0, Math.PI * 2); x.clip(); x.drawImage(logo, W / 2 - 66, 104, 132, 132); x.restore(); }
-  x.textAlign = 'center'; x.fillStyle = '#C9A24A'; x.font = '600 26px ' + sans;
+  x.textAlign = 'center'; x.fillStyle = '#C4C4C8'; x.font = '600 26px ' + sans;
   x.fillText('A M S T E R D A M   G U E S T L I S T   S E R V I C E', W / 2, 290);
 
   // Middle: flyer (or a designed poster)
@@ -5905,11 +5905,11 @@ async function makeStoryImage(ev){
   if(flyer){
     const r = Math.min(boxW / flyer.width, boxH / flyer.height);
     const w = flyer.width * r, h = flyer.height * r, fx = (W - w) / 2, fy = boxTop + (boxH - h) / 2;
-    x.save(); x.shadowColor = 'rgba(201,162,74,0.55)'; x.shadowBlur = 70; x.fillStyle = '#000'; x.fillRect(fx, fy, w, h); x.restore();
+    x.save(); x.shadowColor = 'rgba(196,196,200,0.55)'; x.shadowBlur = 70; x.fillStyle = '#000'; x.fillRect(fx, fy, w, h); x.restore();
     x.drawImage(flyer, fx, fy, w, h);
-    x.strokeStyle = 'rgba(230,200,117,0.85)'; x.lineWidth = 3; x.strokeRect(fx - 1.5, fy - 1.5, w + 3, h + 3);
+    x.strokeStyle = 'rgba(240,240,242,0.85)'; x.lineWidth = 3; x.strokeRect(fx - 1.5, fy - 1.5, w + 3, h + 3);
   } else {
-    x.fillStyle = '#C9A24A'; x.font = '600 30px ' + sans; x.fillText('A G S   P R E S E N T S', W / 2, boxTop + 300);
+    x.fillStyle = '#C4C4C8'; x.font = '600 30px ' + sans; x.fillText('A G S   P R E S E N T S', W / 2, boxTop + 300);
     x.font = '600 150px ' + serif; x.fillStyle = gold;
     const lines = wrapLines(x, ev.name, 900);
     const startY = boxTop + 560 - (lines.length - 1) * 75;
@@ -5920,14 +5920,14 @@ async function makeStoryImage(ev){
   x.font = '500 italic 60px ' + serif; x.fillStyle = '#F5F5F5';
   x.fillText('See you there', W / 2, 1450);
   x.font = '600 128px ' + serif;
-  const g2 = x.createLinearGradient(0, 1470, 0, 1600); g2.addColorStop(0, '#fff3cf'); g2.addColorStop(0.5, '#e6c875'); g2.addColorStop(1, '#b88a2e');
+  const g2 = x.createLinearGradient(0, 1470, 0, 1600); g2.addColorStop(0, '#F2F2F4'); g2.addColorStop(0.5, '#F0F0F2'); g2.addColorStop(1, '#86868C');
   x.fillStyle = g2; x.fillText('I’m on the list', W / 2, 1585);
   const d = new Date(ev.date + 'T00:00:00');
   const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
   x.font = '600 34px ' + sans; x.fillStyle = '#F5F5F5';
   x.fillText((ev.name + '  ·  ' + day + '  ·  ' + eventVenueName(ev)).toUpperCase(), W / 2, 1665, W - 120);
-  x.strokeStyle = '#C9A24A'; x.lineWidth = 2; x.strokeRect(W / 2 - 360, 1712, 720, 128);
-  x.font = '700 34px ' + sans; x.fillStyle = '#E6C875';
+  x.strokeStyle = '#C4C4C8'; x.lineWidth = 2; x.strokeRect(W / 2 - 360, 1712, 720, 128);
+  x.font = '700 34px ' + sans; x.fillStyle = '#F0F0F2';
   x.fillText('GET ON THE LIST  →', W / 2, 1763);
   x.font = '500 28px ' + sans; x.fillStyle = '#F5F5F5';
   x.fillText('amsterdamguestlistservice.website/app', W / 2, 1810);
@@ -6342,7 +6342,7 @@ function confetti(canvas){
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = canvas.width = innerWidth * dpr, H = canvas.height = innerHeight * dpr;
   const x = canvas.getContext('2d');
-  const cols = ['#f1dc9c', '#c9a24a', '#fff3cf', '#e6c875', '#ffffff', '#8a6a24'];
+  const cols = ['#F2F2F4', '#C4C4C8', '#F2F2F4', '#F0F0F2', '#ffffff', '#86868C'];
   const parts = Array.from({ length: 140 }, function(){
     return { x: W / 2 + (Math.random() - 0.5) * W * 0.2, y: H * 0.42, vx: (Math.random() - 0.5) * 16 * dpr, vy: (-Math.random() * 15 - 6) * dpr,
       w: (5 + Math.random() * 6) * dpr, h: (8 + Math.random() * 8) * dpr, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: cols[(Math.random() * cols.length) | 0] };
@@ -6920,7 +6920,7 @@ function musicEmbed(url){
   const u = String(url || '');
   let m = u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]+)/);
   if(m) return { src: 'https://open.spotify.com/embed/' + m[1] + '/' + m[2] + '?theme=0', h: m[1] === 'track' ? 152 : 232 };
-  if(/soundcloud\.com\//.test(u)) return { src: 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(u) + '&color=%23c9a24a&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=true', h: 180 };
+  if(/soundcloud\.com\//.test(u)) return { src: 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(u) + '&color=%23c4c4c8&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=true', h: 180 };
   m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
   if(m) return { src: 'https://www.youtube-nocookie.com/embed/' + m[1], h: 200 };
   return null;
@@ -7845,22 +7845,22 @@ async function makeWrappedImage(name, rows){
   const g = x.createRadialGradient(540, 700, 80, 540, 900, 1200); g.addColorStop(0, '#2a1f0c'); g.addColorStop(1, '#050403');
   x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
   try{ await document.fonts.ready; } catch(e){}
-  const gold = x.createLinearGradient(0, 0, 1080, 0); gold.addColorStop(0, '#f3dc97'); gold.addColorStop(1, '#b98f32');
+  const gold = x.createLinearGradient(0, 0, 1080, 0); gold.addColorStop(0, '#F2F2F4'); gold.addColorStop(1, '#86868C');
   x.textAlign = 'center';
-  x.fillStyle = '#d4b25c'; x.font = '700 34px Inter, -apple-system, sans-serif';
+  x.fillStyle = '#D2D2D6'; x.font = '700 34px Inter, -apple-system, sans-serif';
   x.fillText('A G S   W R A P P E D', 540, 300);
   x.fillStyle = gold; x.font = '400 220px "Cormorant Garamond", Georgia, serif'; x.fillText('2026', 540, 520);
   x.fillStyle = '#fff'; x.font = '600 64px Inter, -apple-system, sans-serif'; x.fillText(name || 'My year', 540, 660);
   // card
-  x.strokeStyle = 'rgba(233,209,139,.55)'; x.lineWidth = 3;
+  x.strokeStyle = 'rgba(220,220,224,.55)'; x.lineWidth = 3;
   const top = 760, h = 820; if(x.roundRect){ x.beginPath(); x.roundRect(110, top, 860, h, 40); x.stroke(); } else x.strokeRect(110, top, 860, h);
   rows.forEach(function(r, k){
     const y = top + 120 + k * 150;
     x.textAlign = 'left'; x.fillStyle = 'rgba(246,236,208,.6)'; x.font = '600 34px Inter, -apple-system, sans-serif'; x.fillText(r[0].toUpperCase(), 170, y);
     x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '600 54px Inter, -apple-system, sans-serif'; x.fillText(r[1], 910, y + 4);
-    if(k < rows.length - 1){ x.fillStyle = 'rgba(233,209,139,.18)'; x.fillRect(170, y + 50, 740, 2); }
+    if(k < rows.length - 1){ x.fillStyle = 'rgba(220,220,224,.18)'; x.fillRect(170, y + 50, 740, 2); }
   });
-  x.textAlign = 'center'; x.fillStyle = '#d4b25c'; x.font = '600 36px Inter, -apple-system, sans-serif';
+  x.textAlign = 'center'; x.fillStyle = '#D2D2D6'; x.font = '600 36px Inter, -apple-system, sans-serif';
   x.fillText('Amsterdam Guestlist Service', 540, 1730);
   x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '400 30px Inter, -apple-system, sans-serif'; x.fillText('Get yours in the AGS app', 540, 1790);
   return await new Promise(function(res){ c.toBlob(res, 'image/png'); });

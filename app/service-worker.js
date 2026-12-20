@@ -1,11 +1,12 @@
 // Minimal service worker — enables "Add to Home Screen" installability
 // and basic offline support (cache-first for the app shell, since the
 // event data is embedded directly in index.html rather than fetched).
-const CACHE_NAME = 'ags-app-v343';
+const CACHE_NAME = 'ags-app-v344';
 const APP_SHELL = [
   './index.html',
   './manifest.json',
   './icon-192.png',
+  './logo-wordmark.png',
   './icon-512.png',
   './concierge.jpg',
   './app.js',
