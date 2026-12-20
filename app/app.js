@@ -926,8 +926,9 @@ const EVENTS = [
     date: "2027-01-02",
     time: "23:00",
     venue: "MEWE · Amsterdam",
+    clipCard: true, // the promo video is the flyer: plays in the list too
     image: "events/nema-2027-01-02.jpg",
-    clip: { mp4: "events/nema-2027-01-02.mp4", poster: "events/nema-2027-01-02-poster.jpg", sound: true },
+    clip: { mp4: "events/nema-2027-01-02.mp4", poster: "events/nema-2027-01-02-poster.jpg", sound: true, fit: "top" },
     description: "NEMA presents Mystery Guest at MEWE Amsterdam (Korte Leidsedwarsstraat 14). Afro House / Afro Tech with Levi Kara, Jullius, Hak and Bastik. From 23:00. Men 21+, women 18+.",
     guestlistStatus: "limited",
     minAge: 18,
@@ -1089,7 +1090,7 @@ function imgTag(src, alt, attrs){
 }
 function eventMedia(ev, attrs){
   if(ev.clipCard && ev.clip && ev.clip.mp4 && !isPastEvent(ev)){
-    return '<video class="card-clip" src="' + ev.clip.mp4 + '" poster="' + (ev.clip.poster || '') + '" muted loop playsinline preload="none" aria-label="' + String(ev.name).replace(/"/g, '') + '"></video>';
+    return '<video class="card-clip' + (ev.clip.fit === 'top' ? ' is-top' : '') + '" src="' + ev.clip.mp4 + '" poster="' + (ev.clip.poster || '') + '" muted loop playsinline preload="none" aria-label="' + String(ev.name).replace(/"/g, '') + '"></video>';
   }
   if((ev.flyerPending && !isPastEvent(ev)) || !ev.image){
     return autoPoster(ev);
