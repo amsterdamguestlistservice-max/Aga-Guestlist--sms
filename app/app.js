@@ -928,7 +928,7 @@ const EVENTS = [
     time: "23:00",
     venue: "MEWE · Amsterdam",
     image: "events/nema-2027-01-02.jpg",
-    clip: { mp4: "events/nema-2027-01-02.mp4", poster: "events/nema-2027-01-02-poster.jpg" },
+    clip: { mp4: "events/nema-2027-01-02.mp4", poster: "events/nema-2027-01-02-poster.jpg", sound: true },
     description: "NEMA presents Mystery Guest at MEWE Amsterdam (Korte Leidsedwarsstraat 14). Afro House / Afro Tech with Levi Kara, Jullius, Hak and Bastik. From 23:00. Men 21+, women 18+.",
     guestlistStatus: "limited",
     minAge: 18,
@@ -2105,13 +2105,19 @@ function openEventSheet(ev){
     // Promo video in the sheet: autoplays muted in a loop; tap for sound.
     sheetMedia.classList.add('has-clip', 'is-loaded');
     sheetMedia.innerHTML = '<video class="sheet__clip" src="' + ev.clip.mp4 + '"' + (ev.clip.poster ? ' poster="' + ev.clip.poster + '"' : '') +
-      ' autoplay muted loop playsinline preload="metadata"></video>' +
-      '<button type="button" class="sheet__sound" aria-label="Sound on">'+SND_OFF+'</button>';
+      (ev.clip.sound ? ' autoplay loop playsinline preload="auto"></video>' : ' autoplay muted loop playsinline preload="metadata"></video>') +
+      '<button type="button" class="sheet__sound" aria-label="' + (ev.clip.sound ? 'Sound off' : 'Sound on') + '">' + (ev.clip.sound ? SND_ON : SND_OFF) + '</button>';
     const v = sheetMedia.querySelector('video'), btn = sheetMedia.querySelector('.sheet__sound');
     const toggle = function(e){ if(e) e.stopPropagation(); v.muted = !v.muted; btn.innerHTML = v.muted ? SND_OFF : SND_ON; btn.setAttribute('aria-label', v.muted ? 'Sound on' : 'Sound off'); if(v.paused) v.play().catch(function(){}); };
     btn.addEventListener('click', toggle);
     v.addEventListener('click', toggle);
-    v.play().catch(function(){});
+    if(ev.clip.sound){
+      // Sound on right away (opening the party is a tap, so the browser allows it). If it refuses, fall back to muted.
+      v.muted = false;
+      v.play().catch(function(){ v.muted = true; btn.innerHTML = SND_OFF; btn.setAttribute('aria-label', 'Sound on'); v.play().catch(function(){}); });
+    } else {
+      v.play().catch(function(){});
+    }
   } else {
     sheetMedia.innerHTML = eventMedia(ev);
   }
