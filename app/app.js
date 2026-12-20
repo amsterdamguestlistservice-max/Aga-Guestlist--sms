@@ -1229,7 +1229,7 @@ async function loadMyPrefs(){
     });
     MY_FOLLOWS = new Set((follows.data || []).map(function(f){ return f.venue; }));
     try{
-      const { data: mp } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
+      const { data: mp } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,gender,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
       MY_PQ = mp || {};
       ((mp && mp.genres) || []).forEach(function(g){ add(prefs.genres, g, 3); });
     } catch(e){}
@@ -6464,7 +6464,7 @@ async function loadMyPq(force){
   if(!supabaseClient || !currentUser) return null;
   if(MY_PQ && !force) return MY_PQ;
   try{
-    const { data } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
+    const { data } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,gender,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
     MY_PQ = data || {};
   } catch(e){ MY_PQ = MY_PQ || {}; }
   return MY_PQ;
@@ -6481,7 +6481,7 @@ function openProfileQuiz(existing, opts){
   return new Promise(function(resolve){
     if(document.getElementById('profileQuiz')){ resolve(false); return; }
     const genres = []; Object.keys(GENRES_BY_NAME).forEach(function(n){ GENRES_BY_NAME[n].forEach(function(g){ if(genres.indexOf(g) < 0) genres.push(g); }); });
-    const sel = { genres: new Set(existing.genres || []), night: existing.night_type || '', with: existing.goes_with || '', often: existing.often || '', days: new Set(existing.days || []), budget: existing.budget || '' };
+    const sel = { gender: existing.gender || '', genres: new Set(existing.genres || []), night: existing.night_type || '', with: existing.goes_with || '', often: existing.often || '', days: new Set(existing.days || []), budget: existing.budget || '' };
     const meta = currentUser.user_metadata || {};
     const esc = function(v){ return String(v || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
     const el = document.createElement('div'); el.className = 'onb'; el.id = 'profileQuiz';
@@ -6493,9 +6493,10 @@ function openProfileQuiz(existing, opts){
         return '<button type="button" class="onb__chip' + (on ? ' on' : '') + '" data-q="' + q + '" data-v="' + o[0] + '" data-m="' + (multi ? 1 : 0) + '">' + esc(o[1]) + '</button>';
       }).join('') + '</div>';
     };
-    const valid = function(){ return sel.genres.size && sel.night && sel.with && sel.often && sel.days.size && sel.budget; };
+    const valid = function(){ return sel.gender && sel.genres.size && sel.night && sel.with && sel.often && sel.days.size && sel.budget; };
     el.innerHTML = '<div class="onb__inner"><small>Your profile</small><h2>Let’s find your parties</h2>' +
-      '<p>Six quick questions. Takes 30 seconds.</p>' +
+      '<p>Seven quick questions. Takes 30 seconds.</p>' +
+      '<div class="onb__label">You are</div>' + chips('gender', [['man', 'Man'], ['woman', 'Woman']], false) +
       '<div class="onb__label">Your music</div><div class="onb__chips">' + genres.map(function(g){ return '<button type="button" class="onb__chip' + (sel.genres.has(g) ? ' on' : '') + '" data-q="genres" data-v="' + esc(g) + '" data-m="1">♫ ' + esc(g) + '</button>'; }).join('') + '</div>' +
       '<div class="onb__label">What kind of night?</div>' + chips('night', PQ_OPTS.night, false) +
       '<div class="onb__label">Who do you go out with?</div>' + chips('with', PQ_OPTS.with, false) +
@@ -6521,7 +6522,7 @@ function openProfileQuiz(existing, opts){
       if(e.target.closest('#pqSave') && valid()){
         save.disabled = true; save.textContent = 'Saving…';
         const row = { user_id: currentUser.id, display_name: (existing.display_name || meta.first_name || 'Guest').slice(0, 40), genres: Array.from(sel.genres),
-          night_type: sel.night, goes_with: sel.with, often: sel.often, days: Array.from(sel.days), budget: sel.budget,
+          gender: sel.gender, night_type: sel.night, goes_with: sel.with, often: sel.often, days: Array.from(sel.days), budget: sel.budget,
           profile_done_at: new Date().toISOString(), updated_at: new Date().toISOString() };
         const { error } = await supabaseClient.from('member_profiles').upsert(row);
         if(error){ save.disabled = false; save.textContent = 'Save & continue'; el.querySelector('#pqErr').textContent = 'Could not save right now. Please try again.'; return; }
@@ -6575,7 +6576,7 @@ function renderPickCard(){
     el.hidden = false;
     el.innerHTML = '<div class="pick-card__eyebrow">Picks for you</div>' +
       '<div class="pick-card__title">What do you like?</div>' +
-      '<div class="pick-card__why">Answer six questions and we’ll show you the party that fits.</div>' +
+      '<div class="pick-card__why">Answer seven questions and we’ll show you the party that fits.</div>' +
       '<button type="button" class="btn btn--solid" data-act="quiz">Start</button>';
     return;
   }
