@@ -5455,7 +5455,7 @@ function confirmHtml(r, cls){
   if(r.confirmed_at) return '<div class="next-night__confirmed">Confirmed \u2713 We\u2019ll expect you</div>';
   const pts = Math.max(1, Number(r.total_guests) || 1) * 2;
   return '<button type="button" class="btn btn--solid next-night__confirm ' + (cls || '') + '" data-confirm="' + escHtml(r.id) + '">I\u2019m coming \u2713</button>' +
-    '<div class="next-night__confirmnote">Not coming? Release your spot so someone else can go. A no-show costs ' + pts + ' points.</div>';
+    '<div class="next-night__confirmnote">Not coming? Release your spot so someone else can go. A no-show costs 2 points per person' + (pts > 2 ? ' (' + pts + ' for your group)' : '') + '.</div>';
 }
 function bindConfirm(box, r){
   const b = box.querySelector('[data-confirm]');
