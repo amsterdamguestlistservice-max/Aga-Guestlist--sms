@@ -3866,6 +3866,15 @@ function showAccountPanel(user){
         let seen = false; try{ seen = !!localStorage.getItem(key); } catch(e){}
         if(ok && !seen){ const mp = await loadMyPq(); showOnboarding(mp || null, key, 1); return; } // name, photo and notifications next
       }
+      else if(!pq.gender){
+        // Existing members who filled in the profile before the man/woman question: ask once a day.
+        const gk = 'ags_pq_gender_' + currentUser.id, today = todayAmsterdam();
+        let last = null; try{ last = localStorage.getItem(gk); } catch(e){}
+        if(last !== today){
+          try{ localStorage.setItem(gk, today); } catch(e){}
+          await openProfileQuiz(pq, {});
+        }
+      } else if(!pq.profile_bonus_at){ claimProfileBonus(); }
     } catch(e){}
     if(await maybeShowOnboarding()) return;
     maybeAskForPartyRating(/[?&]rate=1/.test(window.location.search)).then(function(shown){ if(!shown) maybeAskForReview(); });
@@ -6483,7 +6492,7 @@ async function loadMyPq(force){
   if(!supabaseClient || !currentUser) return null;
   if(MY_PQ && !force) return MY_PQ;
   try{
-    const { data } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,gender,profile_done_at').eq('user_id', currentUser.id).maybeSingle();
+    const { data } = await supabaseClient.from('member_profiles').select('display_name,genres,night_type,goes_with,often,days,budget,gender,profile_done_at,profile_bonus_at').eq('user_id', currentUser.id).maybeSingle();
     MY_PQ = data || {};
   } catch(e){ MY_PQ = MY_PQ || {}; }
   return MY_PQ;
@@ -6494,6 +6503,13 @@ async function ensureProfileDone(){
   const p = await loadMyPq();
   if(p && p.profile_done_at) return true;
   return openProfileQuiz(p || {});
+}
+// +10 points once, when the profile is complete (including man/woman). Server checks and awards it only once.
+async function claimProfileBonus(){
+  try{
+    const { data } = await supabaseClient.rpc('claim_profile_bonus');
+    if(data && data.awarded > 0){ try{ if(typeof loadPoints === 'function') await loadPoints(); } catch(e){} }
+  } catch(e){}
 }
 function openProfileQuiz(existing, opts){
   const required = !!(opts && opts.required);
@@ -6514,7 +6530,7 @@ function openProfileQuiz(existing, opts){
     };
     const valid = function(){ return sel.gender && sel.genres.size && sel.night && sel.with && sel.often && sel.days.size && sel.budget; };
     el.innerHTML = '<div class="onb__inner"><small>Your profile</small><h2>Let’s find your parties</h2>' +
-      '<p>Seven quick questions. Takes 30 seconds.</p>' +
+      '<p>' + (existing && existing.profile_done_at ? 'One question is new: are you a man or a woman? ' : 'Seven quick questions. Takes 30 seconds. ') + '<b>+10 points</b> when you finish.</p>' +
       '<div class="onb__label">You are</div>' + chips('gender', [['man', 'Man'], ['woman', 'Woman']], false) +
       '<div class="onb__label">Your music</div><div class="onb__chips">' + genres.map(function(g){ return '<button type="button" class="onb__chip' + (sel.genres.has(g) ? ' on' : '') + '" data-q="genres" data-v="' + esc(g) + '" data-m="1">♫ ' + esc(g) + '</button>'; }).join('') + '</div>' +
       '<div class="onb__label">What kind of night?</div>' + chips('night', PQ_OPTS.night, false) +
@@ -6547,6 +6563,7 @@ function openProfileQuiz(existing, opts){
         if(error){ save.disabled = false; save.textContent = 'Save & continue'; el.querySelector('#pqErr').textContent = 'Could not save right now. Please try again.'; return; }
         MY_PQ = Object.assign({}, existing, row);
         try{ loadMyPrefs(); } catch(er){}
+        claimProfileBonus();
         close(true);
       }
     });
