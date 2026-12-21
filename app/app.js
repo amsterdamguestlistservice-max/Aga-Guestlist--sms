@@ -802,6 +802,25 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "allure-2026-12-27",
+    name: "Allure",
+    date: "2026-12-27",
+    time: "23:00",
+    endTime: "04:00",
+    venue: "Supperclub · Amsterdam",
+    image: "events/allure-2026-12-27.jpg",
+    description: "Allure at Supperclub Amsterdam. Afro House & Afro Tech with Michael Mendoza, Solara Fox, Tani.J, Reau and JNR.BPM. 23:00 till 04:00, no entry after 01:00. RSVP only. 21+.",
+    guestlistStatus: "limited",
+    minAge: 21,
+    minAgeMen: 21,
+    minAgeWomen: 21,
+    guestGenderRequired: true,
+    ticketUrl: "#",
+    guestlistUrl: "#guestlist",
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "club-fair-2026-12-18",
     name: "Club Fair",
     date: "2026-12-18",
