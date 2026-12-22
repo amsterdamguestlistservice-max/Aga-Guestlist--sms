@@ -802,6 +802,21 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "less-is-more-2026-12-25",
+    name: "Less Is More · Christmas Edition",
+    date: "2026-12-25",
+    time: "23:00",
+    endTime: "05:00",
+    venue: "The Tequila Club · Amsterdam",
+    image: "events/less-is-more-2026-12-25.jpg",
+    description: "Less Is More, Christmas Edition, at The Tequila Club Amsterdam. Urban, Hits, Afro (House) and R&B. 23:00 till 05:00. ID required. Tickets via @lessismore.events on Instagram.",
+    guestlistStatus: "none", // tickets only, sold by the organiser on Instagram
+    ticketUrl: "https://www.instagram.com/lessismore.events/",
+    guestlistUrl: "#guestlist",
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "allure-2026-12-27",
     name: "Allure",
     date: "2026-12-27",
