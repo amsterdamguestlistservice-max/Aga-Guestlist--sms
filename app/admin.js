@@ -696,7 +696,7 @@
   }
   function tblDraft(r){
     const first = String(r.name || '').split(' ')[0] || 'there';
-    return 'Hi ' + first + '! For ' + r.event_name + ' with ' + r.people + ' people we can offer a table from [amount] minimum spend. [what is included]. Want me to confirm it?';
+    return 'Hi ' + first + '! For ' + r.event_name + ' with ' + r.people + ' people we can offer a table from [amount] minimum spend. [what is included]. If you want it, the club sends you the payment details for the deposit and you pay the club directly. Shall I confirm it?';
   }
   function renderTables(){
     const box = document.getElementById('admTables'); if(!box) return;
