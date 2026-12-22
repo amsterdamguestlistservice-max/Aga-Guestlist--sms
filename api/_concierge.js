@@ -140,4 +140,4 @@ async function admin(req, res) {
   res.status(200).json({ live: live, chats: chatList, sessions: (rows || []).map(function (r) { return Object.assign({}, r, { name: names[r.user_id], summary: summary(r.answers), phone: (contact[r.user_id] || {}).phone || '', ig: (contact[r.user_id] || {}).ig || '' }); }) });
 }
 
-module.exports = { notify, notifyMsg, admin };
+module.exports = { notify, notifyMsg, admin, keurtenSays, nameOf };

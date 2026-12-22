@@ -34,7 +34,10 @@ const ROUTES = {
   'admin-live': require('./_admin-live'),
   'admin-party': require('./_admin-party'),
   'notify-ticket-click': require('./_notify-ticket-click'),
-  'notify-profile-done': require('./_notify-profile-done')
+  'notify-profile-done': require('./_notify-profile-done'),
+  'table-request': require('./_tables').request,
+  'table-admin': require('./_tables').admin,
+  'guest-card': require('./_tables').card
 };
 
 module.exports = function handler(req, res) {

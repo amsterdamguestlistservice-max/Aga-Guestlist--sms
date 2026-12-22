@@ -1156,9 +1156,9 @@ function buildTableBookingLink(ev){
   return 'https://wa.me/31644948562?text=' + encodeURIComponent(message);
 }
 function tableBtnHtml(ev, track){
-  return '<a class="btn btn--table" href="' + buildTableBookingLink(ev) + '" target="_blank" rel="noopener"' + (track ? ' data-track="table" data-event-id="' + (ev.id || '') + '"' : '') + '>' +
+  return '<a class="btn btn--table" href="' + buildTableBookingLink(ev) + '" target="_blank" rel="noopener" data-tablereq="' + (ev.id || '') + '"' + (track ? ' data-track="table" data-event-id="' + (ev.id || '') + '"' : '') + '>' +
     '<svg class="btn--table__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l-1 7a4 4 0 0 1-8 0zM12 14v6M8 21h8"/></svg>' +
-    '<span class="btn--table__txt"><b>Book a Table</b><small>Message AGS on WhatsApp</small></span>' +
+    '<span class="btn--table__txt"><b>Book a Table</b><small>Tell us your group and budget</small></span>' +
     '<span class="btn--table__go" aria-hidden="true">→</span></a>';
 }
 function buildTicketWhatsappLink(ev){
@@ -2244,6 +2244,74 @@ function showAlreadyRequested(ev, row){
     openEditRequest(row.id);
   });
 }
+
+/* ---- Table request: group size, budget, note -> Keurten answers with a proposal in the concierge chat ---- */
+const TABLE_BUDGETS = [['not-sure', 'Not sure yet'], ['up-to-750', 'Up to €750'], ['750-1500', '€750 to €1,500'], ['1500-plus', '€1,500+']];
+function openTableRequest(ev){
+  const body = document.getElementById('quickBody');
+  if(!body) return;
+  const esc = function(v){ return String(v || '').replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  const sel = { people: 0, budget: 'not-sure' };
+  body.innerHTML =
+    '<div class="quick-sheet__eyebrow">Book a table</div>' +
+    '<div class="quick-sheet__title" id="quickTitle">' + esc(ev.name) + '</div>' +
+    '<div class="quick-sheet__meta">' + formatDate(ev.date) + ' · ' + esc(eventVenueName(ev)) + '</div>' +
+    '<p class="quick-sheet__note">Tell us your group and budget. Keurten comes back with a proposal in your concierge chat.</p>' +
+    '<div class="onb__label">How many people?</div><div class="onb__chips" id="tblPeople">' +
+      [2,3,4,5,6,8,10,12].map(function(n){ return '<button type="button" class="onb__chip" data-p="' + n + '">' + n + (n === 12 ? '+' : '') + '</button>'; }).join('') + '</div>' +
+    '<div class="onb__label">Budget for the table</div><div class="onb__chips" id="tblBudget">' +
+      TABLE_BUDGETS.map(function(b){ return '<button type="button" class="onb__chip' + (b[0] === sel.budget ? ' on' : '') + '" data-b="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</div>' +
+    '<textarea id="tblNote" class="rate-comment" maxlength="300" placeholder="Anything we should know? Birthday, bottles, arrival time (optional)"></textarea>' +
+    '<div class="err" id="tblErr"></div>' +
+    '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="tblSend" disabled>Send request</button><button type="button" class="btn" id="tblCancel">Not now</button></div>';
+  openQuickSheet();
+  const send = body.querySelector('#tblSend');
+  body.querySelector('#tblPeople').addEventListener('click', function(e){
+    const c = e.target.closest('[data-p]'); if(!c) return;
+    sel.people = Number(c.dataset.p);
+    body.querySelectorAll('#tblPeople .onb__chip').forEach(function(x){ x.classList.toggle('on', x === c); });
+    send.disabled = false; try{ haptic('light'); } catch(er){}
+  });
+  body.querySelector('#tblBudget').addEventListener('click', function(e){
+    const c = e.target.closest('[data-b]'); if(!c) return;
+    sel.budget = c.dataset.b;
+    body.querySelectorAll('#tblBudget .onb__chip').forEach(function(x){ x.classList.toggle('on', x === c); });
+  });
+  body.querySelector('#tblCancel').addEventListener('click', closeQuickSheet);
+  send.addEventListener('click', async function(){
+    if(!sel.people) return;
+    send.disabled = true; send.textContent = 'Sending…';
+    const err = body.querySelector('#tblErr'); err.textContent = '';
+    try{
+      const { data } = await supabaseClient.auth.getSession();
+      const token = data && data.session && data.session.access_token;
+      const r = await fetch(API_BASE + '/api/ags?fn=table-request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ event_id: ev.id, event_name: ev.name, event_date: ev.date, people: sel.people, budget: sel.budget, note: (body.querySelector('#tblNote').value || '').trim() }) });
+      const j = await r.json().catch(function(){ return {}; });
+      if(!r.ok || !j.ok) throw new Error(j.error || 'Could not send right now. Please try again.');
+      body.innerHTML =
+        '<div class="quick-sheet__eyebrow">Table request</div>' +
+        '<div class="quick-sheet__title" id="quickTitle">Sent 🥂</div>' +
+        '<p class="quick-sheet__note">We got your request for ' + esc(ev.name) + ' (' + sel.people + (sel.people === 12 ? '+' : '') + ' people). Keurten will come back to you with a proposal in your concierge chat.</p>' +
+        '<div class="quick-sheet__btns"><button type="button" class="btn btn--solid" id="tblChat">Open my chat</button><button type="button" class="btn" id="tblDone">Done</button></div>';
+      body.querySelector('#tblDone').addEventListener('click', closeQuickSheet);
+      body.querySelector('#tblChat').addEventListener('click', function(){ closeQuickSheet(); try{ if(typeof openConcierge === 'function') openConcierge(); } catch(e){} });
+    } catch(e){
+      err.textContent = e.message || 'Could not send right now. Please try again.';
+      send.disabled = false; send.textContent = 'Send request';
+    }
+  });
+}
+document.addEventListener('click', function(e){
+  const a = e.target.closest && e.target.closest('a[data-tablereq]');
+  if(!a) return;
+  if(typeof currentUser === 'undefined' || !currentUser || !supabaseClient) return; // logged out: the WhatsApp link still works
+  const ev = (typeof EVENTS !== 'undefined' ? EVENTS : []).find(function(x){ return x.id === a.dataset.tablereq; });
+  if(!ev) return;
+  e.preventDefault();
+  try{ closeEventSheet(); } catch(er){}
+  openTableRequest(ev);
+});
 async function startGuestlistFor(ev, fromSheet){
   if(typeof currentUser !== 'undefined' && !currentUser){
     // Browsing as a guest: the account is needed now. Remember the party.

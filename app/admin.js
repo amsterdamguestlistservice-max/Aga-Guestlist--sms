@@ -278,7 +278,7 @@
   sheet.innerHTML =
     '<div class="adm-head"><div class="adm-title"><small>AGS</small>Admin</div>' +
     '<div style="display:flex;gap:8px"><button type="button" class="adm-btn" id="admRefresh">↻</button><button type="button" class="adm-btn" id="admClose">Close</button></div>' +
-    '<nav class="adm-jump" id="admJump"><button type="button" data-jump="admSecReq">Requests</button><button type="button" data-jump="admSecStats">Numbers</button><button type="button" data-jump="admConciergeSec">Messages</button><button type="button" data-jump="admSecAcc">Accounts</button><button type="button" data-jump="admSecIg">Instagram</button><button type="button" data-jump="admSecGl">Guestlists</button><button type="button" data-jump="admSecPush">Push</button></nav></div>' +
+    '<nav class="adm-jump" id="admJump"><button type="button" data-jump="admSecReq">Requests</button><button type="button" data-jump="admSecStats">Numbers</button><button type="button" data-jump="admTablesSec">Tables</button><button type="button" data-jump="admConciergeSec">Messages</button><button type="button" data-jump="admSecAcc">Accounts</button><button type="button" data-jump="admSecIg">Instagram</button><button type="button" data-jump="admSecGl">Guestlists</button><button type="button" data-jump="admSecPush">Push</button></nav></div>' +
     '<div id="admErr" class="adm-err" hidden></div>' +
     '<button type="button" class="adm-live" id="admLive"><span class="adm-live__dot"></span><span class="adm-live__tx"><b id="admLiveNow">…</b><em id="admLiveSub">people in the app right now</em></span><span class="adm-live__go">›</span></button><div class="adm-live__list" id="admLiveList" hidden></div>' +
     '<div class="adm-sec">Today</div><div class="adm-grid" id="admStats"></div>' +
@@ -291,6 +291,7 @@
     '<div class="adm-sec">Requests per week · last 12 weeks</div><div id="admWeekNums"></div><div class="adm-chart adm-chart--wk" id="admWeekChart"></div><div class="adm-note" id="admWeekNote" style="margin-top:6px"></div>' +
     '<div class="adm-sec">Most guests</div><div id="admTop"></div>' +
     '<div class="adm-sec">The drop · Mon, Wed, Fri 16:00</div><div id="admDrops"></div>' +
+    '<div class="adm-sec" id="admTablesSec">Table requests</div><div id="admTables"></div>' +
     '<div class="adm-sec" id="admConciergeSec">Concierge & messages</div><button type="button" class="adm-acc-open" id="admMsgNew" style="margin-bottom:10px"><span><b>✉️ Message someone</b><em>Search any account and write to them privately in the app</em></span><span>→</span></button><div id="admConcierge"></div>' +
     '<div class="adm-sec">Outfit check</div><div id="admOutfits"></div>' +
     '<div class="adm-sec">People in the app per day</div><div id="admActives"></div>' +
@@ -507,7 +508,7 @@
     ['dress', 'Dress code', 'Hi {n}! Dress to impress: smart and stylish, no sportswear or caps. When in doubt, go black.'],
     ['age', 'Age', 'Hi {n}! The minimum age is on every party page in the app. Bring a valid photo ID, the door checks everyone.'],
     ['yes', 'You\u2019re in', 'Hi {n}! Yes, that works. Request access for {e} in the app and we\u2019ll make sure you\u2019re on the list.'],
-    ['full', 'Full', 'Hi {n}, sorry, the guestlist for {e} is full. Discounted tickets are still available in the app.'],
+    ['full', 'No spot', 'Hi {n}, we can\u2019t confirm a spot for {e} right now. Discounted tickets are available in the app, and I\u2019ll let you know if anything changes.'],
     ['thanks', 'Thanks', 'Hi {n}! Thanks for your message. We\u2019ll get back to you shortly.']
   ];
   function ccGuess(q){
@@ -653,7 +654,7 @@
     const sess = CC.find(function(x){ return x.user_id === CHAT.uid; }) || {};
     const ctxLine = sess.picks && sess.picks.length ? '<small class="ctx">Looking at: ' + esc(sess.picks.slice(0, 2).join(', ').replace(/\s*\([^)]*\)/g, '')) + '</small>' : '';
     const tpls = CC_TPL.slice().sort(function(a, b){ return (b[0] === g) - (a[0] === g); });
-    chatLayer.innerHTML = '<div class="adm-chat"><div class="adm-chat__head"><button type="button" class="adm-chat__back" data-chatclose aria-label="Back">&#8592;</button><span class="adm-chat__av">' + esc(String(CHAT.name || 'G').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase()) + '</span><span class="adm-chat__who"><b>' + esc(CHAT.name || 'Guest') + '</b>' + st + ctxLine + '</span></div>' +
+    chatLayer.innerHTML = '<div class="adm-chat"><div class="adm-chat__head"><button type="button" class="adm-chat__back" data-chatclose aria-label="Back">&#8592;</button><span class="adm-chat__av">' + esc(String(CHAT.name || 'G').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase()) + '</span><span class="adm-chat__who"><b>' + esc(CHAT.name || 'Guest') + '</b>' + st + ctxLine + '</span><button type="button" class="adm-btn" style="margin-left:auto" data-guestcard="' + esc(CHAT.uid) + '">Guest card</button></div>' +
       '<div class="adm-chat__list">' + (CHAT.messages.length ? (function(){ let last = '', out = ''; const seen = CHAT.rendered || 0; CHAT.messages.forEach(function(m, i){ const dk = dayKey(m.created_at); if(dk !== last){ last = dk; out += '<div class="adm-chat__day"><span>' + dayLabel(m.created_at) + '</span></div>'; } const cls = m.sender === 'guest' ? 'g' : m.sender === 'flow' ? 'g f' : m.sender === 'bot' ? 'k b' : 'k'; const who = m.sender === 'bot' ? 'Concierge (auto) \u00b7 ' : m.sender === 'flow' ? 'Picked in the concierge \u00b7 ' : ''; const tick = m.sender === 'keurten' ? '<i class="adm-chat__tick' + (m.read_at ? ' on' : '') + '">' + (m.read_at ? '\u2713\u2713' : '\u2713') + '</i>' : ''; out += '<div class="adm-chat__m ' + cls + (first || i < seen ? '' : ' is-new') + '" data-copy="' + esc(m.body).replace(/"/g, '&quot;') + '">' + esc(m.body).replace(/\n/g, '<br>') + '<small>' + who + tm(m.created_at) + tick + '</small></div>'; }); CHAT.rendered = CHAT.messages.length; return out; })() : '<div class="adm-chat__empty">No messages yet. Write the first one: it appears in their concierge as “Keurten joined the chat”.</div>') + '</div>' +
       '<div class="adm-chat__foot"><div class="adm-cc__tpl">' + tpls.map(function(x){ return '<button type="button" class="' + (x[0] === g ? 'sug' : '') + '" data-chattpl="' + x[0] + '">' + (x[0] === g ? '\u2728 ' : '') + esc(x[1]) + '</button>'; }).join('') + '</div>' +
       '<div class="adm-chat__row"><textarea id="admChatTa" maxlength="600" placeholder="Message ' + esc(String(CHAT.name || '').split(' ')[0] || 'guest') + '…"></textarea><button type="button" class="adm-chat__send" data-chatsend aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div></div>';
@@ -683,6 +684,95 @@
     const tp = e.target.closest('[data-chattpl]');
     if(tp){ const ta = document.getElementById('admChatTa'); ta.value = ccFill(chatCtx(), tp.getAttribute('data-chattpl')); ta.focus(); }
   });
+
+  // ---------- table requests + guest card ----------
+  let TBL = [];
+  const guestLayer = document.createElement('div'); guestLayer.id = 'admGuest'; guestLayer.className = 'adm-layer'; document.body.appendChild(guestLayer);
+  const TBL_STATUS = { 'new': 'New', proposal: 'Proposal sent', confirmed: 'Confirmed', declined: 'Can\u2019t do', cancelled: 'Cancelled' };
+  async function loadTablesAdmin(){
+    const box = document.getElementById('admTables'); if(!box) return;
+    try{ const d = await api('/api/ags?fn=table-admin'); TBL = d.requests || []; } catch(e){ box.innerHTML = '<div class="adm-err">' + esc(e.message) + '</div>'; return; }
+    renderTables();
+  }
+  function tblDraft(r){
+    const first = String(r.name || '').split(' ')[0] || 'there';
+    return 'Hi ' + first + '! For ' + r.event_name + ' with ' + r.people + ' people we can offer a table from [amount] minimum spend. [what is included]. Want me to confirm it?';
+  }
+  function renderTables(){
+    const box = document.getElementById('admTables'); if(!box) return;
+    const open = TBL.filter(function(r){ return r.status === 'new' || r.status === 'proposal'; });
+    const done = TBL.filter(function(r){ return !(r.status === 'new' || r.status === 'proposal'); });
+    if(!TBL.length){ box.innerHTML = '<div class="adm-empty">No table requests yet.</div>'; return; }
+    const card = function(r){
+      const when = r.event_date ? new Date(String(r.event_date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+      const live = r.status === 'new' || r.status === 'proposal';
+      return '<div class="adm-cc' + (r.status === 'new' ? ' is-q' : '') + '" data-tblid="' + esc(r.id) + '"><div class="adm-cc__top"><b>' + esc(r.name || 'Guest') + '</b><span>' + esc(TBL_STATUS[r.status] || r.status) + '</span></div>' +
+        '<div class="adm-cc__sum">' + esc(r.event_name) + (when ? ' · ' + esc(when) : '') + '</div>' +
+        '<div class="adm-cc__picks">' + r.people + ' people · ' + esc(r.budget_label || '') + '</div>' +
+        (r.note ? '<div class="adm-cc__q">\u201c' + esc(r.note) + '\u201d</div>' : '') +
+        (r.proposal ? '<div class="adm-cc__a">You: ' + esc(r.proposal) + '</div>' : '') +
+        '<div class="adm-cc__tpl" style="margin-top:8px"><button type="button" data-guestcard="' + esc(r.user_id) + '">Guest card</button><button type="button" data-ccchat="' + esc(r.user_id) + '">Chat</button>' +
+          (r.phone ? '<button type="button" data-tblwa="' + esc(r.phone) + '">WhatsApp</button>' : '') + '</div>' +
+        (live ? '<div class="adm-cc__reply"><textarea maxlength="600" data-tblta="' + esc(r.id) + '">' + esc(r.proposal || tblDraft(r)) + '</textarea>' +
+          '<button type="button" class="adm-btn adm-btn--gold" data-tblsend="' + esc(r.id) + '">' + (r.status === 'proposal' ? 'Send again' : 'Send proposal') + '</button>' +
+          '<div class="adm-cc__tpl" style="margin-top:8px"><button type="button" data-tblstatus="confirmed" data-tblfor="' + esc(r.id) + '">Mark confirmed</button><button type="button" data-tblstatus="declined" data-tblfor="' + esc(r.id) + '">Can\u2019t do</button><button type="button" data-tblstatus="cancelled" data-tblfor="' + esc(r.id) + '">Cancel</button></div></div>'
+          : '') + '</div>';
+    };
+    box.innerHTML = (open.length ? '<div class="adm-note" style="color:var(--gold)">' + open.length + ' open</div>' : '<div class="adm-note">Nothing open</div>') + open.map(card).join('') +
+      (done.length ? '<div class="adm-note" style="margin-top:10px">Earlier</div>' + done.slice(0, 8).map(card).join('') : '');
+  }
+  async function tablesAction(e){
+    const send = e.target.closest('[data-tblsend]');
+    if(send){
+      const id = send.getAttribute('data-tblsend');
+      const ta = document.querySelector('[data-tblta="' + id + '"]'); const text = (ta && ta.value || '').trim();
+      if(!text) return true;
+      if(/\[[^\]]*\]/.test(text)){ showErr('Fill in the [amount] and [what is included] first. Nothing was sent.'); return true; }
+      send.disabled = true; send.textContent = 'Sending…';
+      try{ await api('/api/ags?fn=table-admin', { method: 'POST', body: { id: id, proposal: text } }); await loadTablesAdmin(); }
+      catch(err){ send.disabled = false; send.textContent = 'Send proposal'; showErr(err.message); }
+      return true;
+    }
+    const st = e.target.closest('[data-tblstatus]');
+    if(st){
+      st.disabled = true;
+      try{ await api('/api/ags?fn=table-admin', { method: 'POST', body: { id: st.getAttribute('data-tblfor'), status: st.getAttribute('data-tblstatus') } }); await loadTablesAdmin(); }
+      catch(err){ st.disabled = false; showErr(err.message); }
+      return true;
+    }
+    const wa = e.target.closest('[data-tblwa]');
+    if(wa){ window.open('https://wa.me/' + waNumber(wa.getAttribute('data-tblwa')), '_blank', 'noopener'); return true; }
+    return false;
+  }
+  sheet.addEventListener('click', function(e){ tablesAction(e); });
+  async function openGuestCard(uid){
+    guestLayer.classList.add('is-open'); guestLayer.scrollTop = 0;
+    guestLayer.innerHTML = '<div class="adm-empty">Loading…</div>';
+    let g; try{ g = await api('/api/ags?fn=guest-card&user_id=' + encodeURIComponent(uid)); } catch(err){ guestLayer.innerHTML = '<div class="adm-err">' + esc(err.message) + '</div><button type="button" class="adm-btn" data-gcclose>Close</button>'; return; }
+    const t = g.taste || {};
+    const line = function(k, v){ return v ? '<div class="adm-row"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>' : ''; };
+    const dshort = function(d){ return d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; };
+    guestLayer.innerHTML = '<div class="adm-chat"><div class="adm-chat__head"><button type="button" class="adm-chat__back" data-gcclose aria-label="Back">&#8592;</button><span class="adm-chat__who"><b>' + esc(g.name || 'Guest') + '</b><small>' + (g.member_no ? 'Member #' + esc(g.member_no) + ' · ' : '') + esc(g.points) + ' points' + (g.push ? ' · notifications on' : '') + '</small></span></div>' +
+      '<div class="adm-sec">Contact</div>' + line('Email', g.email) + line('Phone', g.phone) + line('Instagram', g.ig ? '@' + g.ig : '') + line('Birthday', g.birthday) + line('Joined', g.joined ? dshort(g.joined) : '') +
+      '<div class="adm-sec">Taste</div>' + (g.taste ? line('Gender', t.gender) + line('Music', (t.genres || []).join(', ')) + line('Night', t.night) + line('Goes with', t.with) + line('Goes out', t.often) + line('Days', (t.days || []).join(', ')) + line('Looking for', t.looking) : '<div class="adm-empty">Profile not filled in yet.</div>') +
+      '<div class="adm-sec">History</div>' + line('Requests', g.stats.requests + ' · approved ' + g.stats.approved) + line('No-shows', String(g.stats.noShows)) +
+      (g.recent.length ? g.recent.map(function(r){ return '<div class="adm-row"><span>' + esc(r.event) + ' · ' + esc(dshort(r.date)) + '</span><b>' + esc(r.status) + '</b></div>'; }).join('') : '') +
+      (g.tables.length ? '<div class="adm-sec">Tables</div>' + g.tables.map(function(r){ return '<div class="adm-row"><span>' + esc(r.event_name) + ' · ' + r.people + ' people</span><b>' + esc(TBL_STATUS[r.status] || r.status) + '</b></div>'; }).join('') : '') +
+      '<div class="adm-sec">Your private note</div><textarea id="admGcNote" maxlength="2000" style="width:100%;min-height:96px" placeholder="Birthday in March, wants a table, brings big groups…">' + esc(g.note) + '</textarea>' +
+      '<button type="button" class="adm-btn adm-btn--gold" data-gcsave="' + esc(uid) + '" style="margin-top:8px">Save note</button> <span id="admGcSaved" class="adm-note"></span></div>';
+  }
+  guestLayer.addEventListener('click', async function(e){
+    if(e.target.closest('[data-gcclose]')){ guestLayer.classList.remove('is-open'); return; }
+    const sv = e.target.closest('[data-gcsave]');
+    if(sv){
+      sv.disabled = true;
+      try{ await api('/api/ags?fn=guest-card', { method: 'POST', body: { user_id: sv.getAttribute('data-gcsave'), note: document.getElementById('admGcNote').value } }); const m = document.getElementById('admGcSaved'); if(m) m.textContent = 'Saved ✓'; }
+      catch(err){ showErr(err.message); }
+      sv.disabled = false;
+    }
+  });
+  [sheet, chatLayer].forEach(function(L){ L.addEventListener('click', function(e){ const b = e.target.closest('[data-guestcard]'); if(b){ e.preventDefault(); e.stopPropagation(); openGuestCard(b.getAttribute('data-guestcard')); } }, true); });
+
   window.agsOpenChat = openChat;
   detailLayer.addEventListener('click', async function(e){
     const on = e.target.closest('[data-creatoron]'), off = e.target.closest('[data-creatoroff]');
@@ -1220,7 +1310,7 @@
     if(btn){ btn.disabled = true; btn.classList.add('is-spin'); }
     showErr(''); ACC = null;
     // Main numbers and requests first; the slower extras load in parallel and never block them.
-    loadConciergeAdmin(); loadDropsAdmin(); loadLive(); loadParties();
+    loadConciergeAdmin(); loadTablesAdmin(); loadDropsAdmin(); loadLive(); loadParties();
     try{ await Promise.all([loadStats(), loadReqs()]); if(btn) btn.setAttribute('title', 'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })); flashUpdated(); }
     catch(e){ showErr(e.message === 'Unauthorized' ? 'This account has no admin access.' : e.message); }
     REFRESHING = false;
@@ -1395,6 +1485,9 @@
     try{
       const s = await api('/api/admin-stats');
       isAdminUser = true; b.hidden = false; updateBadge(s.pending);
+      if(/[?&]admin=tables/.test(location.search) && !sheet.classList.contains('is-open')){
+        try{ open(); setTimeout(function(){ const sec = document.getElementById('admTablesSec'); if(sec) sec.scrollIntoView({ block: 'start' }); }, 900); } catch(e){}
+      }
       if(/[?&]admin=concierge/.test(location.search) && !sheet.classList.contains('is-open')){
         open();
         const chatId = (location.search.match(/[?&]chat=([0-9a-f-]{36})/) || [])[1];
