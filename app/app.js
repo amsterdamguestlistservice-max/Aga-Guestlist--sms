@@ -888,6 +888,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Oliva · Amsterdam",
     description: "Club Fair at Oliva. Line-up coming soon.",
+    clipCard: true, // the aftermovie plays in the list until the flyer is in
     clip: { mp4: "events/club-fair.mp4", poster: "events/club-fair-poster.jpg" },
     guestlistStatus: "limited",
     ticketUrl: "#",
