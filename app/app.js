@@ -963,10 +963,10 @@ const EVENTS = [
     clipCard: true, // the promo video is the flyer: plays in the list too
     image: "events/nema-2027-01-02.jpg",
     clip: { mp4: "events/nema-2027-01-02.mp4", poster: "events/nema-2027-01-02-poster.jpg", sound: true, fit: "top" },
-    description: "NEMA presents Mystery Guest at MEWE Amsterdam (Korte Leidsedwarsstraat 14). Afro House / Afro Tech with Levi Kara, Jullius, Hak and Bastik. From 23:00. Men 21+, women 18+.",
+    description: "NEMA presents Mystery Guest at MEWE Amsterdam (Korte Leidsedwarsstraat 14). Afro House / Afro Tech with Levi Kara, Jullius, Hak and Bastik. From 23:00. Men 23+, women 18+.",
     guestlistStatus: "limited",
     minAge: 18,
-    minAgeMen: 21,
+    minAgeMen: 23,
     minAgeWomen: 18,
     guestGenderRequired: true,
     ticketUrl: "#",
