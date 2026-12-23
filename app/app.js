@@ -480,11 +480,12 @@ const EVENTS = [
     time: "23:00",
     venue: "Jimmy Woo · Amsterdam",
     image: "events/behind-closed-doors-2026-12-26.jpg",
-    description: "BCD x Mojo & Friends at Jimmy Woo. Club: Mojo, Quinzo, Yulian Saint, Alex Oliva and MC Init. Lounge: Monta, Sann and Quinchoo.",
+    description: "BCD x Mojo & Friends at Jimmy Woo. Club: Mojo, Quinzo, Yulian Saint, Alex Oliva and MC Init. Lounge: Monta, Sann and Quinchoo. 21+, Age OK list (18-20) open.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
     ticketButtonLabel: "Buy Discount Tickets",
     guestlistUrl: "#guestlist",
+    minAge: 18,
     featured: false,
     countdownEnabled: false
   },
