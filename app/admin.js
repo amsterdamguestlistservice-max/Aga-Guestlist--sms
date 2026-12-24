@@ -326,8 +326,8 @@
     document.getElementById('admStats').innerHTML =
       stat(s.pending, 'requests waiting', s.pending > 0) +
       stat(s.signupsToday, 'new members today · ' + s.signupsWeek + ' this week') +
-      stat(s.pushIphoneToday, 'iPhone app installs today · ' + s.pushIphone + ' total') +
-      stat(s.members, 'members in total');
+      stat(s.pushIphone, 'iPhones with notifications on · ' + s.pushIphoneToday + ' new today') +
+      stat(s.accountsTotal, 'members in total');
     const pct = s.requestsTotal ? Math.round(s.approvedRequests / s.requestsTotal * 100) : 0;
     document.getElementById('admTotals').innerHTML =
       stat(s.accountsTotal, 'accounts created · ' + s.accountsMonth + ' this month', true) +
