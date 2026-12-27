@@ -156,6 +156,7 @@ function passJson(r, ev) {
         { key: 'door', label: 'At the door', value: 'Bring a valid photo ID for everyone in your group and arrive on time.' },
         { key: 'cancel', label: 'Can’t make it?', value: 'Cancel in the AGS app, so your spot goes to someone else. No-shows cost points.' },
         { key: 'maps', label: 'Route', value: events.mapsUrl(r.event_venue || (ev && ev.venue)) },
+        { key: 'tables', label: 'Want a table?', value: 'Message us on WhatsApp and we arrange it: https://wa.me/31644948562' },
         { key: 'app', label: 'AGS app', value: events.APP_URL },
         { key: 'support', label: 'Questions', value: 'amsterdamguestlistservice@gmail.com' }
       ]
