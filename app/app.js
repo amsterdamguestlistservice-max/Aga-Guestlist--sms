@@ -2254,6 +2254,7 @@ function openEventSheet(ev){
     actions = '<div class="sheet__bar">' + actions + '</div>';
     actions = actions.replace(/^<div class="sheet__bar">(<div class="sheet__social-proof">.*?<\/div>)/, '$1<div class="sheet__bar">');
     actions = birthdaySheetNote(ev) + actions;
+    actions += '<div id="sheetWalletSlot"></div>';
     actions += '<div class="sheet__quiet-actions">' +
       '<button type="button" class="sheet__quiet" id="sheetCalendarBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Add to calendar</button>' +
       '<button type="button" class="sheet__quiet" id="sheetShareBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 13v8h14v-8"/></svg>Share</button>' +
@@ -2275,8 +2276,22 @@ function openEventSheet(ev){
     });
   }
 
+  fillSheetWallet(ev);
   document.getElementById('sheetOverlay').classList.add('is-open');
   document.body.style.overflow = 'hidden';
+}
+// Guests with a confirmed spot can put it in Apple Wallet straight from the party sheet.
+async function fillSheetWallet(ev){
+  try{
+    if(!walletAvailable() || !currentUser) return;
+    const row = await findActiveRequestFor(ev);
+    if(!row || String(row.status || '').trim().toLowerCase() !== 'approved') return;
+    const slot = document.getElementById('sheetWalletSlot');
+    if(!slot || slot.firstChild) return;
+    slot.innerHTML = walletButtonHtml('sheetWallet');
+    const b = document.getElementById('sheetWallet');
+    if(b) b.addEventListener('click', function(){ addToWallet(row.id, b); });
+  } catch(e){}
 }
 // Straight to the guestlist for one party (event sheet button, featured video).
 async function findActiveRequestFor(ev){
