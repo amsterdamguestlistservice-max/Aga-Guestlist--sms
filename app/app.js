@@ -6974,9 +6974,9 @@ async function openNye(){
               '</div></div>';
           }).join('') + '</div>'
         : '<div class="nye__soon"><b>The NYE line-up drops soon</b><p>The best New Year’s Eve parties in Amsterdam, with discounted tickets through AGS and early access for members. Get a notification the moment they’re live.</p></div>') +
-      '<button type="button" class="btn ' + (subscribed ? '' : 'btn--solid') + ' nye__notify" data-a="notify"' + (subscribed ? ' disabled' : '') + '>' + (subscribed ? '✓ You’ll hear first' : '🔔 Notify me first') + '</button>' +
-      (count >= 10 ? '<div class="nye__count-note">' + count + ' people are waiting for the NYE line-up</div>' : '') +
-      '<ul class="nye__perks"><li><b>⚡ Members first</b>Silver members see NYE parties 48 hours early.</li><li><b>🎟️ Discounted tickets</b>NYE tickets for less, only through AGS.</li><li><b>🛡️ Safe night</b>Ride home and your trusted contact, one tap away.</li></ul>' +
+      '<button type="button" class="btn ' + (subscribed ? '' : 'btn--solid') + ' nye__notify" data-a="notify"' + (subscribed ? ' disabled' : '') + '>' + (subscribed ? (list.length ? '✓ You’ll get new NYE parties first' : '✓ You’ll hear first') : (list.length ? '🔔 Notify me of new NYE parties' : '🔔 Notify me first')) + '</button>' +
+      (!list.length && count >= 10 ? '<div class="nye__count-note">' + count + ' people are waiting for the NYE line-up</div>' : '') +
+      '<ul class="nye__perks"><li><b>🎟️ Discounted tickets</b>NYE tickets for less, only through AGS.</li><li><b>🥂 Tables</b>Want a table? Message us and we arrange it.</li><li><b>🛡️ Safe night</b>Ride home and your trusted contact, one tap away.</li></ul>' +
     '</div>';
   }
   render();
