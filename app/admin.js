@@ -290,6 +290,7 @@
     '<div class="adm-sec">New accounts · last 14 days</div><div class="adm-chart" id="admChart"></div>' +
     '<div class="adm-sec">Requests per week · last 12 weeks</div><div id="admWeekNums"></div><div class="adm-chart adm-chart--wk" id="admWeekChart"></div><div class="adm-note" id="admWeekNote" style="margin-top:6px"></div>' +
     '<div class="adm-sec">Most guests</div><div id="admTop"></div>' +
+    '<div class="adm-sec">Regulars</div><div id="admRegulars"></div>' +
     '<div class="adm-sec">The drop · Mon, Wed, Fri 16:00</div><div id="admDrops"></div>' +
     '<div class="adm-sec" id="admTablesSec">Table requests</div><div id="admTables"></div>' +
     '<div class="adm-sec" id="admConciergeSec">Concierge & messages</div><button type="button" class="adm-acc-open" id="admMsgNew" style="margin-bottom:10px"><span><b>✉️ Message someone</b><em>Search any account and write to them privately in the app</em></span><span>→</span></button><div id="admConcierge"></div>' +
@@ -912,6 +913,7 @@
     renderChanges();
     renderEvents();
     renderIg();
+    renderRegulars();
   }
   let CHANGES = [], CHG_SEEN = 0;
   function ago(iso){
@@ -960,6 +962,7 @@
       return head + '<div class="adm-req" data-id="' + esc(x.id) + '"><div class="adm-req__top">' + avatarHtml(x.photo, (x.first_name || '') + ' ' + (x.last_name || ''), '') + '<h4>' + nameLink(x, (x.first_name || '') + ' ' + (x.last_name || '')) +
         (tier ? ' <span class="adm-tier adm-tier--' + tier.toLowerCase() + '">★ ' + tier + '</span>' : '') +
         (x.creator ? '<span class="adm-creator">⭐ CREATOR</span>' : '') +
+        (isRegular(x) ? '<span class="adm-creator">⭐ REGULAR</span>' : '') +
         (x.birthday ? '<span class="adm-bday">🎂 BIRTHDAY</span>' : '') +
         (verified.has(x.user_id) ? '<span class="adm-verified">✓ VERIFIED</span>' : '') +
         (x.drop === 'priority' ? '<span class="adm-dropchip">⚡ DROP</span>' : x.drop === 'plusone' ? '<span class="adm-dropchip">+1 DROP</span>' : '') +
@@ -1024,6 +1027,21 @@
     if(!past) return '';
     const came = Number(x.shows_came) || 0;
     return 'Came ' + came + ' of ' + past + (Number(x.shows_missing) ? ' (+' + x.shows_missing + ' guests missing)' : '');
+  }
+  // Regular = came to 3+ past parties and never missed (no no-show, no missing guests).
+  function isRegular(x){ const p = Number(x.shows_past) || 0; return p >= 3 && Number(x.shows_came) === p && !(Number(x.shows_missing) > 0); }
+  function renderRegulars(){
+    const box = document.getElementById('admRegulars'); if(!box) return;
+    const seen = {}, list = [];
+    REQS.forEach(function(r){ if(!r.user_id || seen[r.user_id] || (Number(r.shows_past) || 0) < 2) return; seen[r.user_id] = 1; list.push(r); });
+    list.sort(function(a, b){
+      const ra = isRegular(a) ? 1 : 0, rb = isRegular(b) ? 1 : 0;
+      return (rb - ra) || ((Number(b.shows_came) || 0) - (Number(a.shows_came) || 0)) || ((Number(a.shows_past) - Number(a.shows_came)) - (Number(b.shows_past) - Number(b.shows_came)));
+    });
+    const top = list.slice(0, 15);
+    box.innerHTML = top.length ? top.map(function(r){
+      return '<div class="adm-top">' + (isRegular(r) ? '⭐ ' : '') + nameLink(r) + '<span>' + esc(showRate(r)) + '</span></div>';
+    }).join('') + '<div class="adm-note" style="margin-top:6px">⭐ = came to 3 or more parties and never missed. Only counts parties where no-shows were marked.</div>' : '<div class="adm-empty">No guests with 2 or more past parties yet.</div>';
   }
   function showChip(x){
     const t = showRate(x); if(!t) return '';
