@@ -1880,6 +1880,15 @@ function renderGuestlistPanel(panelEl, eventId){
 
 // Upgrade each card's small grey status into a gold label with real
 // numbers once live counts are in ("23 on the list", "Only 9 left").
+function showApprovedBanner(name){
+  if(document.getElementById('approvedBanner')) return;
+  const d = document.createElement('div'); d.id = 'approvedBanner';
+  d.style.cssText = 'position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:99999;background:#0b0b0b;border:1px solid rgba(143,209,158,.55);border-radius:14px;padding:14px 16px;color:#fff;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;gap:10px;align-items:center;justify-content:space-between';
+  d.innerHTML = '<span>You\u2019re on the list for <b></b> \u2713</span><button type="button" style="background:none;border:0;color:#aaa;font-size:20px">\u00d7</button>';
+  d.querySelector('b').textContent = name;
+  d.querySelector('button').addEventListener('click', function(){ d.remove(); });
+  document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 9000);
+}
 // The guest's own requests, so the card button can say "On the list ✓" / "Requested" instead of "Request".
 let MY_REQ_MAP = null, MY_REQ_BUSY = false;
 async function loadMyReqMap(){
@@ -1895,6 +1904,17 @@ async function loadMyReqMap(){
         if(st === 'cancelled' || st === 'declined' || st === 'no-show') return;
         m[r.event_name + '|' + String(r.event_date).slice(0, 10)] = st;
       });
+      // Good news must never be missed: if a request was approved since the guest last looked, say so on screen.
+      try{
+        const approvedNow = Object.keys(m).filter(function(k){ return m[k] === 'approved'; });
+        const raw = localStorage.getItem('ags_seen_approved');
+        if(raw !== null){
+          const seen = JSON.parse(raw || '[]');
+          const fresh = approvedNow.filter(function(k){ return seen.indexOf(k) < 0; });
+          if(fresh.length) showApprovedBanner(fresh[0].split('|')[0]);
+        }
+        localStorage.setItem('ags_seen_approved', JSON.stringify(approvedNow));
+      } catch(e){}
       MY_REQ_MAP = m;
       refreshCardBadges();
     }
