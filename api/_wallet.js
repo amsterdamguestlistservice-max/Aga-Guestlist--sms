@@ -136,7 +136,6 @@ function passJson(r, ev) {
   const n = Number(r.total_guests) || 1;
   const day = new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const names = guestNames(r);
-  const ownBg = ev && STRIPS[ev.id] && STRIPS[ev.id].bg;
   return {
     formatVersion: 1,
     passTypeIdentifier: process.env.PASS_TYPE_ID,
@@ -152,7 +151,7 @@ function passJson(r, ev) {
       venueName: venue.name
     },
     foregroundColor: 'rgb(250, 244, 230)',
-    backgroundColor: ownBg ? 'rgb(' + ownBg.join(', ') + ')' : 'rgb(8, 8, 8)',
+    backgroundColor: 'rgb(8, 8, 8)',
     labelColor: 'rgb(201, 162, 74)',
     relevantDate: start.toISOString(),
     expirationDate: new Date(start.getTime() + 12 * 3600 * 1000).toISOString(),

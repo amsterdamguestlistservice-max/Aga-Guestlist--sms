@@ -62,7 +62,7 @@ for m in re.finditer(r'id:\s*"([a-z0-9\-]+-(\d{4}-\d\d-\d\d))"', app):
     avg = np.array(fl.resize((1, 1), Image.BOX).getpixel((0, 0)), float)
     g = avg.mean(); avg = g + (avg - g) * 1.35
     avg = np.clip(avg * ((62.0 if (avg.max() - avg.min()) > 20 else 34.0) / max(avg.max(), 1)), 6, 70)
-    bg = [int(round(x)) for x in avg]
+    bg = [8, 8, 8]  # the pass itself stays black; only the strip carries the flyer colours
     bgc = np.array(bg, float) / 255.0
     arr = np.array(big).astype(float) / 255.0
     fade = np.clip(np.minimum(np.arange(196), 195 - np.arange(196)) / 26.0, 0, 1)[:, None, None]  # soft top/bottom edge into the pass colour
