@@ -127,7 +127,7 @@ function passJson(r, ev) {
     serialNumber: String(r.id),
     organizationName: 'Amsterdam Guestlist Service',
     description: 'AGS guestlist · ' + r.event_name,
-    logoText: 'Amsterdam Guestlist',
+    sharingProhibited: true,
     foregroundColor: 'rgb(255, 255, 255)',
     backgroundColor: 'rgb(8, 8, 8)',
     labelColor: 'rgb(190, 195, 204)',
@@ -140,7 +140,10 @@ function passJson(r, ev) {
         { key: 'date', label: 'DATE', value: day + (ev && ev.time ? ' · ' + ev.time : '') },
         { key: 'venue', label: 'VENUE', value: venue.name, textAlignment: 'PKTextAlignmentRight' }
       ],
-      auxiliaryFields: [{ key: 'name', label: 'NAME ON THE LIST', value: names[0] || 'Guest' }],
+      auxiliaryFields: [
+        { key: 'name', label: 'NAME ON THE LIST', value: names[0] || 'Guest' },
+        { key: 'status', label: 'STATUS', value: 'Confirmed \u2713', textAlignment: 'PKTextAlignmentRight' }
+      ],
       backFields: [
         { key: 'guests', label: 'On the list', value: names.join('\n') },
         { key: 'door', label: 'At the door', value: 'Bring a valid photo ID for everyone in your group and arrive on time.' },
