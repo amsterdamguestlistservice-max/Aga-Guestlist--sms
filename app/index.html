@@ -2421,6 +2421,20 @@ a.btn.btn--table{ box-shadow:0 0 22px rgba(200,200,205,.16); }
 .splash .splash__logo{ width:min(300px,78vw); height:auto; border-radius:0; background:transparent; box-shadow:none; overflow:visible; }
 .splash .splash__logo img{ width:100%; height:auto; transform:none !important; }
 .splash .splash__logo i{ display:none; }
+
+/* ---- Home clean-up: calmer top of the Events tab ---- */
+html[data-season] .season-strip{ padding:8px 12px; gap:10px; border-radius:12px; margin:8px 16px 0; }
+.season-strip__icon{ font-size:18px; }
+.season-strip__txt b{ font-size:16px; }
+.season-strip__txt span{ font-size:12px; line-height:1.3; }
+.pick-card:not(:has(.pick-card__img)){ display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:14px; row-gap:0; padding:12px 14px; margin-top:10px; }
+.pick-card:not(:has(.pick-card__img)) .pick-card__eyebrow{ grid-column:1; }
+.pick-card:not(:has(.pick-card__img)) .pick-card__title{ grid-column:1; font-size:20px; margin:3px 0 0; }
+.pick-card:not(:has(.pick-card__img)) .pick-card__why{ display:none; }
+.pick-card:not(:has(.pick-card__img)) > .btn{ grid-column:2; grid-row:1 / span 2; padding:9px 20px; }
+.story-bubble{ width:86px; }
+.story-bubble__name{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; min-height:2.4em; font-size:11.5px; }
+.story-bar{ gap:12px; padding-bottom:8px; }
 </style>
 </head>
 <body class="is-gated">
