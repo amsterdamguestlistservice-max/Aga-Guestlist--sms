@@ -6212,8 +6212,39 @@ function showPointsToast(n){
 }
 
 
+// The confirmation card used to stay on "In review" forever. While it is on screen we check every 15 s
+// (and when the app comes back to the front) and flip it to "On the list" as soon as the request is approved.
+let PASS_WATCH = null;
+function watchPassStatus(ev){
+  if(PASS_WATCH){ clearInterval(PASS_WATCH.t); PASS_WATCH = null; }
+  if(!ev) return;
+  const until = Date.now() + 45 * 60 * 1000;
+  async function check(){
+    if(Date.now() > until || !supabaseClient || !currentUser){ if(Date.now() > until && PASS_WATCH){ clearInterval(PASS_WATCH.t); PASS_WATCH = null; } return; }
+    if(document.hidden) return;
+    try{
+      const { data } = await supabaseClient.from('guestlist_requests').select('status').eq('event_name', ev.name).eq('event_date', ev.date).order('created_at', { ascending: false }).limit(1);
+      const st = data && data[0] && String(data[0].status || '').trim().toLowerCase();
+      if(st !== 'approved') return;
+      document.querySelectorAll('.ags-pass').forEach(function(card){
+        const nm = card.querySelector('.ags-pass__event');
+        const val = card.querySelector('.ags-pass__val--gold');
+        if(nm && val && nm.textContent === ev.name) val.textContent = 'On the list \u2713';
+      });
+      const msg = document.getElementById('glSuccessMsg');
+      if(msg && msg.textContent.indexOf(ev.name) >= 0) msg.innerHTML = 'You\u2019re on the list for <strong>' + ev.name.replace(/[&<>]/g, '') + '</strong>. See you there.';
+      document.querySelectorAll('.quick-sheet__note').forEach(function(n){ if(/Request sent/.test(n.textContent)) n.textContent = 'You\u2019re on the list. See you there.'; });
+      try{ MY_REQ_MAP = MY_REQ_MAP || {}; MY_REQ_MAP[ev.name + '|' + ev.date] = 'approved'; refreshCardBadges(); }catch(e){}
+      if(PASS_WATCH){ clearInterval(PASS_WATCH.t); PASS_WATCH = null; }
+    } catch(e){}
+  }
+  PASS_WATCH = { t: setInterval(check, 15000) };
+  document.addEventListener('visibilitychange', function once(){ if(!document.hidden){ check(); } if(!PASS_WATCH) document.removeEventListener('visibilitychange', once); });
+}
+
 // Pass-style confirmation after a guestlist request.
 function passCardHtml(ev, name){
+  try{ watchPassStatus(ev); } catch(e){}
   const esc = function(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
   const venue = (typeof eventVenueName === 'function' ? eventVenueName(ev) : ev.venue) || '';
   return '<div class="ags-pass"><div class="ags-pass__brand">Amsterdam Guestlist Service</div>' +
