@@ -13,6 +13,10 @@
   ],
   "rewrites": [
     {
+      "source": "/wallet/:path*",
+      "destination": "/api/ags?fn=wallet-ws&p=:path*"
+    },
+    {
       "source": "/api/announce-new",
       "destination": "/api/ags?fn=announce-new"
     },

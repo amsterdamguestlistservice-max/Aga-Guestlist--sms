@@ -645,10 +645,31 @@
     let d; try{ d = await api('/api/ags?fn=admin-party&list=1&event=' + encodeURIComponent(name) + '&date=' + date); } catch(e){ ptyLayer.innerHTML = '<div class="adm-err">' + esc(e.message) + '</div><button type="button" class="adm-btn" data-ptyclose>Close</button>'; return; }
     ptyLayer.innerHTML = '<div class="adm-xp"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">' + esc(name) + '</b><button type="button" class="adm-btn" data-ptyclose>Close</button></div>' +
       '<div style="color:var(--muted);font-size:13px;margin-top:4px">' + esc(date) + ' · ' + d.requests + ' approved requests · ' + d.people + ' people</div>' +
-      (d.text ? '<pre id="admPtyTxt">' + esc(d.text) + '</pre><button type="button" class="adm-btn adm-btn--gold" data-ptycopy style="width:100%">Copy list</button>' : '<div class="adm-empty">Nobody approved yet.</div>') + '</div>';
+      (d.text ? '<pre id="admPtyTxt">' + esc(d.text) + '</pre><button type="button" class="adm-btn adm-btn--gold" data-ptycopy style="width:100%">Copy list</button>' : '<div class="adm-empty">Nobody approved yet.</div>') +
+      (d.requests ? '<div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)"><b>Apple Wallet passes</b>' +
+        '<div style="color:var(--muted);font-size:13px;margin:4px 0 8px">Refreshes the pass of everyone on this list who added it to Wallet. A message shows on their lock screen (English, max 140 characters). Leave it empty to only refresh.</div>' +
+        '<input type="text" id="admWalletMsg" maxlength="140" placeholder="e.g. Doors are open. Use the side entrance." style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;margin-bottom:8px">' +
+        '<button type="button" class="adm-btn" data-walletsend style="width:100%">Update passes</button>' +
+        '<button type="button" class="adm-btn" data-walletclear style="width:100%;margin-top:6px">Remove message from passes</button>' +
+        '<div id="admWalletRes" style="font-size:13px;margin-top:8px"></div></div>' : '') + '</div>';
+    PTY_OPEN = { name: name, date: date };
+  }
+  let PTY_OPEN = null;
+  async function sendWallet(clear){
+    if(!PTY_OPEN) return;
+    const inp = document.getElementById('admWalletMsg'), out = document.getElementById('admWalletRes');
+    const msg = inp ? inp.value.trim() : '';
+    if(!clear && msg && !confirm('Send this message to the lock screen of everyone with the pass?\n\n' + msg)) return;
+    out.textContent = 'Sending…';
+    try{
+      const r = await api('/api/ags?fn=wallet-update', { method: 'POST', body: { event_name: PTY_OPEN.name, event_date: PTY_OPEN.date, message: msg, clear: !!clear } });
+      out.textContent = r.ok ? (r.devices ? 'Done. ' + r.pushed + ' of ' + r.devices + ' phones notified' + (r.failed ? ', ' + r.failed + ' failed' : '') + '.' : 'Saved. Nobody has added the pass to Wallet yet.') : (r.error || 'Failed');
+    } catch(e){ out.textContent = e.message; }
   }
   ptyLayer.addEventListener('click', function(e){
     if(e.target.closest('[data-ptyclose]')){ ptyLayer.classList.remove('is-open'); return; }
+    if(e.target.closest('[data-walletsend]')){ sendWallet(false); return; }
+    if(e.target.closest('[data-walletclear]')){ sendWallet(true); return; }
     const c = e.target.closest('[data-ptycopy]'); if(c){ const t = document.getElementById('admPtyTxt').textContent; const done = function(){ c.textContent = 'Copied ✓'; setTimeout(function(){ c.textContent = 'Copy list'; }, 1500); };
       if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ prompt('Copy:', t); }); else prompt('Copy:', t); }
   });

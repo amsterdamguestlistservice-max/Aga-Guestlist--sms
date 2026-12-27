@@ -26,6 +26,8 @@ const ROUTES = {
   'wallet-status': require('./_wallet').status,
   'wallet-link': require('./_wallet').link,
   'wallet': require('./_wallet').pass,
+  'wallet-ws': require('./_wallet-ws').service,
+  'wallet-update': require('./_wallet-ws').update,
   'admin-members': require('./_admin-members'),
   'notify-concierge': require('./_concierge').notify,
   'concierge-admin': require('./_concierge').admin,
