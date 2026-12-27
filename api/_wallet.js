@@ -22,6 +22,7 @@ const forge = require('node-forge');
 const { createClient } = require('@supabase/supabase-js');
 const events = require('./_events');
 const ASSETS = require('./_wallet-assets');
+const STRIPS = require('./_wallet-strips');
 
 // The pass link lives on the apex domain, so the iPhone app (which runs on
 // www) hands it to Safari, and Safari opens "Add to Apple Wallet".
@@ -123,8 +124,11 @@ const ADDRESSES = {
   'supperclub': 'Singel 460, 1017 AW Amsterdam',
   'suppers house': 'Singel 460, 1017 AW Amsterdam',
   'soul kitchen': 'Amstelstraat 30, 1017 DA Amsterdam',
+  'studio\'s aalsmeer': 'Van Cleeffkade 15, 1431 BA Aalsmeer',
+  'bird': 'Raampoortstraat 26, 3032 AH Rotterdam',
   'soulkitchen': 'Amstelstraat 30, 1017 DA Amsterdam'
 };
+function venueKey(n) { return String(n || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").trim(); }
 function passJson(r, ev) {
   const date = String(r.event_date).slice(0, 10);
   const start = events.eventTimes({ date: date, time: ev && ev.time }).start;
@@ -146,9 +150,9 @@ function passJson(r, ev) {
       eventStartDate: start.toISOString(),
       venueName: venue.name
     },
-    foregroundColor: 'rgb(255, 255, 255)',
+    foregroundColor: 'rgb(250, 244, 230)',
     backgroundColor: 'rgb(8, 8, 8)',
-    labelColor: 'rgb(190, 195, 204)',
+    labelColor: 'rgb(201, 162, 74)',
     relevantDate: start.toISOString(),
     expirationDate: new Date(start.getTime() + 12 * 3600 * 1000).toISOString(),
     eventTicket: {
@@ -165,9 +169,9 @@ function passJson(r, ev) {
       ],
       backFields: [
         { key: 'guests', label: 'On the list', value: names.join('\n') },
-        { key: 'door', label: 'At the door', value: 'Bring a valid photo ID for everyone in your group and arrive on time.' },
-        { key: 'cancel', label: 'Can’t make it?', value: 'Cancel in the AGS app, so your spot goes to someone else. No-shows cost points.' },
-        ...(ADDRESSES[venue.name.toLowerCase()] ? [{ key: 'address', label: 'Address', value: venue.name + '\n' + ADDRESSES[venue.name.toLowerCase()] }] : []),
+        { key: 'door', label: 'At the door', value: 'Bring a valid photo ID, and arrive on time.' },
+        { key: 'cancel', label: 'Can’t make it?', value: 'Cancel in the AGS app so someone else can take your spot. No-shows cost points.' },
+        ...(ADDRESSES[venueKey(venue.name)] ? [{ key: 'address', label: 'Address', value: venue.name + '\n' + ADDRESSES[venueKey(venue.name)] }] : []),
         { key: 'maps', label: 'Route', value: events.mapsUrl(r.event_venue || (ev && ev.venue)) },
         { key: 'tables', label: 'Want a table?', value: 'Message us on WhatsApp and we arrange it: https://wa.me/31644948562' },
         { key: 'app', label: 'AGS app', value: events.APP_URL },
@@ -180,6 +184,9 @@ async function buildPass(r, ev) {
   const files = {};
   files['pass.json'] = Buffer.from(JSON.stringify(passJson(r, ev)));
   Object.keys(ASSETS).forEach(function (k) { files[k] = Buffer.from(ASSETS[k], 'base64'); });
+  // each party gets its own strip (flyer colours + gold); other parties keep the generic gold one
+  const own = ev && STRIPS[ev.id];
+  if (own) { delete files['strip@3x.png']; Object.keys(own).forEach(function (k) { files[k] = Buffer.from(own[k], 'base64'); }); }
   const manifest = {};
   Object.keys(files).forEach(function (k) { manifest[k] = crypto.createHash('sha1').update(files[k]).digest('hex'); });
   files['manifest.json'] = Buffer.from(JSON.stringify(manifest));
