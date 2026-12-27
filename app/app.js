@@ -1791,10 +1791,10 @@ function guestlistUrgencyInfo(state){
   const spotsLeft = Math.max(state.capacity - state.claimed_count, 0);
   const deadlinePassed = new Date(state.deadline).getTime() <= Date.now();
   if(!state.enabled || deadlinePassed || spotsLeft <= 0){
-    return { locked: true, label: 'Guestlist full', spotsLeft: spotsLeft };
+    return { locked: true, label: 'Guestlist closed', spotsLeft: spotsLeft };
   }
   if(spotsLeft < 4) return { locked: false, label: 'Last spots', spotsLeft: spotsLeft };
-  if(spotsLeft < 10) return { locked: false, label: 'Almost full', spotsLeft: spotsLeft };
+  if(spotsLeft < 10) return { locked: false, label: 'Few spots left', spotsLeft: spotsLeft };
   return { locked: false, label: '', spotsLeft: spotsLeft };
 }
 
@@ -1816,7 +1816,7 @@ function ageOkWaitlistHtml(ev){
   return '<div class="glive__ageok">' +
     '<div class="glive__spots">' + (pos
       ? 'You\u2019re <strong>#' + pos + '</strong> on the Age OK waitlist. We\u2019ll ping you if a spot opens.'
-      : '<strong>18\u201320?</strong> The Age OK list is full. Join the waitlist and we\u2019ll ping you if a spot opens.') + '</div>' +
+      : '<strong>18\u201320?</strong> The Age OK list is closed for now. Join the waitlist and we\u2019ll ping you if a spot opens.') + '</div>' +
     '<button type="button" class="glive__wait-btn" data-event-id="' + id + '" data-base-id="' + ev.id + '" data-wait-name="' + ev.name + ' \u2013 Age OK (18-20)"' + (pos ? ' disabled' : '') + '>' +
       (pos ? 'On the Age OK waitlist \u2713' : 'Join Age OK waitlist') + '</button>' +
   '</div>';
@@ -1835,13 +1835,13 @@ function renderGuestlistPanel(panelEl, eventId){
   panelEl.style.display = 'block';
   if(urgency.locked){
     // Full or closed: no spot counter, bar or countdown — just say it's full.
-    const closedText = msLeft <= 0 ? 'Guestlist closed' : 'Guestlist full';
+    const closedText = 'Guestlist closed';
     const canWait = msLeft > 0 && state.enabled && urgency.spotsLeft <= 0 && !(ev && (ev.guestlistStatus === 'closed' || ev.ticketsSoldOut));
     if(canWait){
       const pos = MY_WAITLIST[eventId];
       panelEl.className = 'glive is-locked is-waitlist';
       panelEl.innerHTML =
-        '<div class="glive__label">Guestlist full</div>' +
+        '<div class="glive__label">Waitlist open</div>' +
         '<div class="glive__spots">' + (pos ? 'You\u2019re <strong>#' + pos + '</strong> on the waitlist. We\u2019ll ping you the moment a spot opens.' : 'Spots open up when guests cancel. Join the waitlist and we\u2019ll ping you first.') + '</div>' +
         '<button type="button" class="glive__wait-btn" data-event-id="' + eventId + '"' + (pos ? ' disabled' : '') + '>' + (pos ? 'On the waitlist ✓' : 'Join the waitlist') + '</button>' + ageOkWaitlistHtml(ev);
       return;
@@ -1874,7 +1874,7 @@ function renderGuestlistPanel(panelEl, eventId){
     spotsLine +
     '<div class="glive__countdown">Closes in <span class="glive__timer">' + formatCountdown(msLeft) + '</span></div>' +
     '<button type="button" class="glive__claim-btn" data-event-id="' + eventId + '"' + (urgency.locked ? ' disabled' : '') + '>' +
-      (urgency.locked ? (msLeft <= 0 ? 'Guestlist closed' : 'Guestlist full') : 'Request access') +
+      (urgency.locked ? 'Guestlist closed' : 'Request access') +
     '</button>' + (msLeft > 0 ? ageOkWaitlistHtml(ev) : '');
 }
 
@@ -1898,14 +1898,14 @@ function refreshCardBadges(){
       } else if(go){ go.remove(); }
     } catch(e){}
     let text = '', cls = '';
-    if(ev.guestlistStatus === 'closed' || ev.ticketsSoldOut){ text = ev.badgeLabel || ev.closedLabel || 'Guestlist full'; cls = 'is-closed'; }
+    if(ev.guestlistStatus === 'closed' || ev.ticketsSoldOut){ text = ev.badgeLabel || ev.closedLabel || 'Guestlist closed'; cls = 'is-closed'; }
     else if(ev.guestlistStatus === 'none'){ text = ev.badgeLabel === '' ? '' : (ev.badgeLabel || 'Tickets only'); cls = 'is-tickets'; }
     else if(ev.guestlistStatus === 'soon'){ text = 'Guestlist soon'; cls = 'is-soon'; }
     else if(state){
       const u = guestlistUrgencyInfo(state);
       if(u.locked){
         const open = new Date(state.deadline).getTime() > Date.now() && state.enabled;
-        text = open ? (MY_WAITLIST[ev.id] ? 'Waitlist #' + MY_WAITLIST[ev.id] : 'Waitlist open') : 'Guestlist full';
+        text = open ? (MY_WAITLIST[ev.id] ? 'Waitlist #' + MY_WAITLIST[ev.id] : 'Waitlist open') : 'Guestlist closed';
         cls = open ? 'is-open' : 'is-closed';
       }
       else if(u.spotsLeft < SCARCITY_SHOW_BELOW){ text = 'Only ' + u.spotsLeft + ' left'; cls = 'is-hot'; }
@@ -1985,7 +1985,7 @@ document.getElementById('eventList').addEventListener('click', async function(e)
       document.getElementById('glSpotNotice').style.display = 'block';
     } else {
       const reasons = {
-        full: 'Sorry, the guestlist has just filled up.',
+        full: 'Sorry, we can\u2019t take more requests for this party right now.',
         deadline_passed: 'Sorry, the guestlist has closed.',
         disabled: 'The guestlist for this event is not active.',
         not_authenticated: 'Log in to claim a spot.',
@@ -7637,7 +7637,7 @@ function conciergePick(ans){
   const noList = fb.guestlistStatus === 'none' || fb.guestlistStatus === 'closed' || (info && info.locked);
   const why = [isBcd(fb) ? 'our go-to night' : 'the best option ' + (other ? 'coming up' : 'that night')];
   if(eventGenres(fb).length) why.push(eventGenres(fb).slice(0, 2).join(' & '));
-  if(noList) why.push(fb.ticketUrl ? 'tickets available' : 'guestlist full');
+  if(noList) why.push(fb.ticketUrl ? 'tickets available' : 'guestlist closed');
   return [{ ev: fb, score: 0, why: why, fits: !noList, fallback: true, otherNight: other }];
 }
 function openConcierge(){
