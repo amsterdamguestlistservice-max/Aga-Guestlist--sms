@@ -136,6 +136,7 @@ function passJson(r, ev) {
   const n = Number(r.total_guests) || 1;
   const day = new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const names = guestNames(r);
+  const ownBg = ev && STRIPS[ev.id] && STRIPS[ev.id].bg;
   return {
     formatVersion: 1,
     passTypeIdentifier: process.env.PASS_TYPE_ID,
@@ -151,7 +152,7 @@ function passJson(r, ev) {
       venueName: venue.name
     },
     foregroundColor: 'rgb(250, 244, 230)',
-    backgroundColor: 'rgb(8, 8, 8)',
+    backgroundColor: ownBg ? 'rgb(' + ownBg.join(', ') + ')' : 'rgb(8, 8, 8)',
     labelColor: 'rgb(201, 162, 74)',
     relevantDate: start.toISOString(),
     expirationDate: new Date(start.getTime() + 12 * 3600 * 1000).toISOString(),
@@ -186,7 +187,7 @@ async function buildPass(r, ev) {
   Object.keys(ASSETS).forEach(function (k) { files[k] = Buffer.from(ASSETS[k], 'base64'); });
   // each party gets its own strip (flyer colours + gold); other parties keep the generic gold one
   const own = ev && STRIPS[ev.id];
-  if (own) { delete files['strip@3x.png']; Object.keys(own).forEach(function (k) { files[k] = Buffer.from(own[k], 'base64'); }); }
+  if (own) { delete files['strip@3x.png']; Object.keys(own.files).forEach(function (k) { files[k] = Buffer.from(own.files[k], 'base64'); }); }
   const manifest = {};
   Object.keys(files).forEach(function (k) { manifest[k] = crypto.createHash('sha1').update(files[k]).digest('hex'); });
   files['manifest.json'] = Buffer.from(JSON.stringify(manifest));
