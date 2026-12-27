@@ -264,6 +264,13 @@
   .adm-head{flex-wrap:wrap}.adm-jump{order:3;width:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px}.adm-jump::-webkit-scrollbar{display:none}
   .adm-jump button{flex:none;padding:7px 12px;border-radius:999px;border:1px solid rgba(201,162,74,.35);background:transparent;color:var(--gold);font:600 12px/1 var(--sans);cursor:pointer}.adm-jump button:active{background:rgba(201,162,74,.18)}
   .adm-sec{scroll-margin-top:118px}
+  details.adm-fold{border-top:1px solid rgba(201,162,74,.18);margin:0}
+  details.adm-fold>summary.adm-sec{list-style:none;display:flex;align-items:center;justify-content:space-between;margin:0;padding:18px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  details.adm-fold>summary.adm-sec::-webkit-details-marker{display:none}
+  details.adm-fold>summary.adm-sec::after{content:'+';font:400 20px/1 var(--sans);letter-spacing:0;color:var(--gold)}
+  details.adm-fold[open]>summary.adm-sec::after{content:'\\2212'}
+  details.adm-fold[open]{padding-bottom:14px}
+  details.adm-fold[open]>summary.adm-sec{padding-bottom:12px}
   .adm-of__item .acts{display:flex;gap:6px}.adm-of__item .acts button{flex:1;padding:9px 0;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font:700 12px/1 var(--sans);cursor:pointer}.adm-of__item .acts button.ok{background:var(--gold);border-color:var(--gold);color:#000}
   .adm-top a{color:var(--gold);text-decoration:underline;margin:0 8px}
   .adm-hist small{color:var(--muted)}
@@ -310,6 +317,25 @@
     '<textarea id="admPushBody" maxlength="200" placeholder="Message to all members with notifications on"></textarea>' +
     '<button type="button" id="admPushSend">Send to everyone</button>' +
     '<div class="adm-note" id="admPushNote">Goes to every member who turned on notifications, on iPhone and web.</div></div>';
+  // Tidy: every section becomes a fold-out block. The busy ones start open, the rest closed; the choice is remembered.
+  (function(){
+    let st = {}; try { st = JSON.parse(localStorage.getItem('ags_adm_fold') || '{}') || {}; } catch (e) {}
+    const OPEN = ['Today', 'Parties · overview', 'Filter by party', 'Requests to review', 'Changed by guests', 'Table requests', 'Concierge & messages'];
+    const kids = Array.prototype.slice.call(sheet.children);
+    let cur = null;
+    kids.forEach(function(el){
+      if(el.classList && el.classList.contains('adm-sec')){
+        const title = el.textContent.trim();
+        const d = document.createElement('details'); d.className = 'adm-fold'; d.setAttribute('data-fold', title);
+        d.open = title in st ? !!st[title] : OPEN.indexOf(title) >= 0;
+        const sm = document.createElement('summary'); sm.className = 'adm-sec'; if(el.id) sm.id = el.id; sm.textContent = title;
+        d.appendChild(sm); sheet.replaceChild(d, el); cur = d;
+        d.addEventListener('toggle', function(){ st[title] = d.open; try { localStorage.setItem('ags_adm_fold', JSON.stringify(st)); } catch (e) {} });
+      } else if(cur && !(el.classList && el.classList.contains('adm-head')) && el.id !== 'admErr'){
+        cur.appendChild(el);
+      }
+    });
+  })();
   document.body.appendChild(sheet);
   const listLayer = document.createElement('div'); listLayer.id = 'admList'; listLayer.className = 'adm-layer'; document.body.appendChild(listLayer);
   const detailLayer = document.createElement('div'); detailLayer.id = 'admDetail'; detailLayer.className = 'adm-layer'; document.body.appendChild(detailLayer);
@@ -1426,7 +1452,7 @@
     if(wf){ setWhen(wf.getAttribute('data-when')); return; }
     const pf = e.target.closest('#admFilter button[data-party]');
     if(pf){ setParty(pf.getAttribute('data-party')); return; }
-    const jb = e.target.closest('[data-jump]'); if(jb){ const t = document.getElementById(jb.getAttribute('data-jump')); if(t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    const jb = e.target.closest('[data-jump]'); if(jb){ const t = document.getElementById(jb.getAttribute('data-jump')); if(t && t.parentNode && t.parentNode.tagName === 'DETAILS') t.parentNode.open = true; if(t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if(e.target.closest('#admAccOpen')){ openAccounts(); return; }
     if(e.target.closest('#admMsgNew')){ openAccounts(); return; }
     if(e.target.closest('#admLive')){ const l = document.getElementById('admLiveList'); l.hidden = !l.hidden; return; }
