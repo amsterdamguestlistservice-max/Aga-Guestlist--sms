@@ -130,7 +130,7 @@ function passJson(r, ev) {
     logoText: 'Amsterdam Guestlist',
     foregroundColor: 'rgb(255, 255, 255)',
     backgroundColor: 'rgb(8, 8, 8)',
-    labelColor: 'rgb(212, 175, 55)',
+    labelColor: 'rgb(190, 195, 204)',
     relevantDate: start.toISOString(),
     expirationDate: new Date(start.getTime() + 12 * 3600 * 1000).toISOString(),
     eventTicket: {
