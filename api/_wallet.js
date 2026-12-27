@@ -27,7 +27,7 @@ const STRIPS = require('./_wallet-strips');
 // The pass link lives on the apex domain, so the iPhone app (which runs on
 // www) hands it to Safari, and Safari opens "Add to Apple Wallet".
 const PASS_HOST = 'https://amsterdamguestlistservice.website';
-const WS_URL = PASS_HOST + '/wallet';
+const WS_URL = 'https://www.amsterdamguestlistservice.website/wallet'; // www answers directly; the bare domain redirects, which Wallet may not follow
 const WWDR_URL = 'https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer';
 
 function configured() {
