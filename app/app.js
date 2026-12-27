@@ -5717,7 +5717,7 @@ function renderNextNight(){
       (ev ? '<button type="button" class="btn" id="nextNightCal">Calendar</button>' : '') +
       (ev ? '<button type="button" class="btn" id="nextNightDetails">Details</button>' : '') +
     '</div>' +
-    (approved && walletAvailable() ? '<button type="button" class="wallet-btn" id="nextNightWallet" aria-label="Add to Apple Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="#fff"/><rect x="2.5" y="7.5" width="19" height="3" fill="#36a7e0"/><rect x="2.5" y="10" width="19" height="3" fill="#f6b63c"/><rect x="2.5" y="12.5" width="19" height="3" fill="#ef5a5a"/><path d="M2.5 15h6.5a3 3 0 006 0h6.5v1a3 3 0 01-3 3h-13a3 3 0 01-3-3z" fill="#fff"/></svg><span><small>Add to</small>Apple Wallet</span></button>' : '') +
+    (approved && walletAvailable() ? walletButtonHtml('nextNightWallet') : '') +
     (ev ? '<button type="button" class="next-night__share" id="nextNightShare">Share to your story ↗</button>' : '') +
     (approved && ev && MY_REF_CODE ? '<button type="button" class="next-night__share" id="nextNightInvite">Bring a friend · you both get bonus points ↗</button>' : '') +
     confirmHtml(r) +
@@ -6166,6 +6166,7 @@ function openTonight(force){
       '</div>' +
       tonightInfoHtml(ev) +
       hostButtonHtml(r) +
+      '<div id="tonightWalletSlot"></div>' +
       '<ul class="tonight__rules"><li>Bring a valid photo ID for everyone</li><li>' + (ev && ev.entryUntil ? 'Be inside before <strong>' + escHtml(ev.entryUntil) + '</strong>' : 'Arrive on time — the list closes when the room is full') + '</li><li>Give the name above at the door</li></ul>' +
       '<div class="tonight__btns">' +
         '<a class="btn btn--solid" href="' + mapsLinkFor(r.event_venue) + '" target="_blank" rel="noopener">Route to the club</a>' +
@@ -6180,6 +6181,7 @@ function openTonight(force){
   ov.classList.add('is-open'); document.body.style.overflow = 'hidden';
   AppSound.play('open');
   ov.querySelector('.tonight__close').addEventListener('click', closeTonight);
+  fillTonightWallet();
   const sh = document.getElementById('tonightShare'); if(sh) sh.addEventListener('click', function(){ shareStory(ev, sh); });
   const inv = document.getElementById('tonightInvite'); if(inv) inv.addEventListener('click', function(){ shareGroupInvite(r, inv); });
   const sf = document.getElementById('tonightSafe'); if(sf) sf.addEventListener('click', function(){ openSafeNight(r.event_venue); });
@@ -7318,15 +7320,26 @@ async function openOutfits(){
    shows Apple's "Add pass" sheet. The pass pops up on the lock screen on the
    night itself. Hidden until AGS has set up the pass certificate. */
 var WALLET_ON = false;
+function walletButtonHtml(id){ return '<button type="button" class="wallet-btn" id="' + id + '" aria-label="Add to Apple Wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="#fff"/><rect x="2.5" y="7.5" width="19" height="3" fill="#36a7e0"/><rect x="2.5" y="10" width="19" height="3" fill="#f6b63c"/><rect x="2.5" y="12.5" width="19" height="3" fill="#ef5a5a"/><path d="M2.5 15h6.5a3 3 0 006 0h6.5v1a3 3 0 01-3 3h-13a3 3 0 01-3-3z" fill="#fff"/></svg><span><small>Add to</small>Apple Wallet</span></button>'; }
 function walletAvailable(){ return WALLET_ON && isIosDevice(); }
 (function(){
   try{
     if(!isIosDevice()) return;
     fetch(API_BASE + '/api/ags?fn=wallet-status').then(function(r){ return r.json(); }).then(function(d){
-      if(d && d.enabled){ WALLET_ON = true; try{ renderNextNight(); } catch(e){} }
+      if(d && d.enabled){ WALLET_ON = true; try{ renderNextNight(); } catch(e){} fillTonightWallet(); }
     }).catch(function(){});
   } catch(e){}
 })();
+function fillTonightWallet(){
+  try{
+    const slot = document.getElementById('tonightWalletSlot');
+    const r = tonightRow();
+    if(!slot || !r || slot.firstChild || !walletAvailable()) return;
+    slot.innerHTML = walletButtonHtml('tonightWallet');
+    const b = document.getElementById('tonightWallet');
+    if(b) b.addEventListener('click', function(){ addToWallet(r.id, b); });
+  } catch(e){}
+}
 async function addToWallet(requestId, btn){
   if(!supabaseClient || !requestId) return;
   const label = btn ? btn.innerHTML : '';
