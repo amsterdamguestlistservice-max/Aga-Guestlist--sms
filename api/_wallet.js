@@ -113,6 +113,18 @@ function guestNames(r) {
     .concat(extra.map(function (g) { return [g && (g.firstName || g.first_name), g && (g.lastName || g.last_name)].filter(Boolean).join(' '); }))
     .filter(Boolean);
 }
+// Street addresses (checked against the venues' listings). Venues not listed
+// here simply get the route link instead of an address.
+const ADDRESSES = {
+  'jimmy woo': 'Korte Leidsedwarsstraat 18, 1017 RC Amsterdam',
+  'mewe': 'Korte Leidsedwarsstraat 14, 1017 RC Amsterdam',
+  'chin chin club': 'Rozengracht 133, 1016 LV Amsterdam',
+  'oliva': 'Rembrandtplein 17, 1017 CT Amsterdam',
+  'supperclub': 'Singel 460, 1017 AW Amsterdam',
+  'suppers house': 'Singel 460, 1017 AW Amsterdam',
+  'soul kitchen': 'Amstelstraat 30, 1017 DA Amsterdam',
+  'soulkitchen': 'Amstelstraat 30, 1017 DA Amsterdam'
+};
 function passJson(r, ev) {
   const date = String(r.event_date).slice(0, 10);
   const start = events.eventTimes({ date: date, time: ev && ev.time }).start;
@@ -155,6 +167,7 @@ function passJson(r, ev) {
         { key: 'guests', label: 'On the list', value: names.join('\n') },
         { key: 'door', label: 'At the door', value: 'Bring a valid photo ID for everyone in your group and arrive on time.' },
         { key: 'cancel', label: 'Can’t make it?', value: 'Cancel in the AGS app, so your spot goes to someone else. No-shows cost points.' },
+        ...(ADDRESSES[venue.name.toLowerCase()] ? [{ key: 'address', label: 'Address', value: venue.name + '\n' + ADDRESSES[venue.name.toLowerCase()] }] : []),
         { key: 'maps', label: 'Route', value: events.mapsUrl(r.event_venue || (ev && ev.venue)) },
         { key: 'tables', label: 'Want a table?', value: 'Message us on WhatsApp and we arrange it: https://wa.me/31644948562' },
         { key: 'app', label: 'AGS app', value: events.APP_URL },
