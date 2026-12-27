@@ -128,8 +128,32 @@ const ADDRESSES = {
   'bird': 'Raampoortstraat 26, 3032 AH Rotterdam',
   'soulkitchen': 'Amstelstraat 30, 1017 DA Amsterdam'
 };
+// Coordinates for the lock-screen reminder near the venue. Looked up once per venue
+// from the address (Dutch government geocoder, PDOK) and remembered; if the lookup
+// fails the pass is simply made without it.
+const KNOWN_COORDS = {
+  'jimmy woo': [52.36480, 4.88237],   // listing coordinates
+  'mewe': [52.36480, 4.88237],        // same street, a few doors along
+  'studio\'s aalsmeer': [52.26958, 4.75281]
+};
+const coordCache = {};
+async function venueCoords(key) {
+  if (KNOWN_COORDS[key]) return KNOWN_COORDS[key];
+  const addr = ADDRESSES[key];
+  if (!addr) return null;
+  if (key in coordCache) return coordCache[key];
+  let out = null;
+  try {
+    const res = await fetch('https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=1&fl=centroide_ll&q=' + encodeURIComponent(addr), { signal: AbortSignal.timeout(2500) });
+    const j = await res.json();
+    const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(j && j.response && j.response.docs && j.response.docs[0] && j.response.docs[0].centroide_ll || '');
+    if (m) out = [Number(m[2]), Number(m[1])];
+  } catch (e) { out = null; }
+  coordCache[key] = out;
+  return out;
+}
 function venueKey(n) { return String(n || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").trim(); }
-function passJson(r, ev) {
+function passJson(r, ev, coords) {
   const date = String(r.event_date).slice(0, 10);
   const start = events.eventTimes({ date: date, time: ev && ev.time }).start;
   const venue = events.venueParts(r.event_venue || (ev && ev.venue));
@@ -153,6 +177,7 @@ function passJson(r, ev) {
     foregroundColor: 'rgb(250, 244, 230)',
     backgroundColor: 'rgb(8, 8, 8)',
     labelColor: 'rgb(201, 162, 74)',
+    ...(coords ? { locations: [{ latitude: coords[0], longitude: coords[1], relevantText: 'Your AGS guestlist pass: ' + r.event_name }], maxDistance: 150 } : {}),
     relevantDate: start.toISOString(),
     expirationDate: new Date(start.getTime() + 12 * 3600 * 1000).toISOString(),
     eventTicket: {
@@ -182,7 +207,9 @@ function passJson(r, ev) {
 }
 async function buildPass(r, ev) {
   const files = {};
-  files['pass.json'] = Buffer.from(JSON.stringify(passJson(r, ev)));
+  const vname = events.venueParts(r.event_venue || (ev && ev.venue)).name;
+  const coords = await venueCoords(venueKey(vname));
+  files['pass.json'] = Buffer.from(JSON.stringify(passJson(r, ev, coords)));
   Object.keys(ASSETS).forEach(function (k) { files[k] = Buffer.from(ASSETS[k], 'base64'); });
   // each party gets its own strip (flyer colours + gold); other parties keep the generic gold one
   const own = ev && STRIPS[ev.id];
