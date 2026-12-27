@@ -1337,7 +1337,8 @@ a.account-link{ text-decoration:none; }
 .tonight__close{ position:fixed; top:calc(16px + env(safe-area-inset-top)); right:16px; z-index:2; width:40px; height:40px; border-radius:50%; background:rgba(0,0,0,0.5); border:1px solid var(--line); color:var(--white); font-size:15px; }
 .tonight__inner{ position:relative; z-index:1; max-width:440px; margin:0 auto; text-align:center; padding-top:30px; }
 .tonight__eyebrow{ display:inline-flex; align-items:center; gap:10px; font-size:11px; letter-spacing:0.28em; text-transform:uppercase; color:var(--gold-light); margin-bottom:18px; }
-.tonight__dot{ width:9px; height:9px; border-radius:50%; background:#ff3b5c; animation:live-pulse 1.8s ease-out infinite; }
+.tonight__dot{ width:9px; height:9px; border-radius:50%; background:#4ade80; animation:live-pulse-green 1.8s ease-out infinite; }
+@keyframes live-pulse-green{ 0%{ box-shadow:0 0 0 0 rgba(74,222,128,0.7); } 70%{ box-shadow:0 0 0 9px rgba(74,222,128,0); } 100%{ box-shadow:0 0 0 0 rgba(74,222,128,0); } }
 .tonight__name{ font-family:var(--serif); font-size:clamp(44px, 13vw, 64px); line-height:1; font-weight:600; background:linear-gradient(180deg, #F2F2F4, #F0F0F2 50%, #86868C); -webkit-background-clip:text; background-clip:text; color:transparent; margin-bottom:12px; }
 .tonight__venue{ font-size:13px; letter-spacing:0.18em; text-transform:uppercase; color:var(--white); }
 .tonight__count{ margin:22px 0 24px; font-size:15px; color:var(--muted); }
