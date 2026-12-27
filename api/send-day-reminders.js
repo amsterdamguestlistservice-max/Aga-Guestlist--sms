@@ -36,12 +36,20 @@ function isAuthorized(req) {
   return !!(admin && req.query && req.query.key === admin);
 }
 
+// "Sat 26 Dec" from a YYYY-MM-DD date (no timezone shifts: the date is already the Amsterdam date).
+function shortDate(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || ''));
+  if (!m) return '';
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+}
+
 function reminderText(r) {
   const extra = (r.total_guests || 1) - 1;
   const who = extra > 0 ? 'You + ' + extra + (extra === 1 ? ' guest are' : ' guests are') : "You're";
   return {
     title: 'Tonight: ' + r.event_name + ' 🔑',
-    body: who + ' on the guestlist at ' + (r.event_venue || 'the venue').split(' · ')[0] +
+    body: who + ' on the guestlist at ' + (r.event_venue || 'the venue').split(' · ')[0] + (shortDate(r.event_date) ? ', ' + shortDate(r.event_date) : '') +
       '. Tap to confirm you\'re coming, or release your spot so someone else can go. No-shows lose 2 points per person.'
   };
 }
@@ -53,7 +61,7 @@ function eveText(r) {
   const who = extra > 0 ? 'You + ' + extra + (extra === 1 ? ' guest are' : ' guests are') : "You're";
   return {
     title: 'Tomorrow: ' + r.event_name + ' 🔑',
-    body: who + ' on the guestlist at ' + (r.event_venue || 'the venue').split(' · ')[0] +
+    body: who + ' on the guestlist at ' + (r.event_venue || 'the venue').split(' · ')[0] + (shortDate(r.event_date) ? ', ' + shortDate(r.event_date) : '') +
       '. Bring your ID and arrive on time. Can\'t make it? Release your spot in the app so someone else gets it. No-shows lose 2 points per person.'
   };
 }
