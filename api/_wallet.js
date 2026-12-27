@@ -128,6 +128,12 @@ function passJson(r, ev) {
     organizationName: 'Amsterdam Guestlist Service',
     description: 'AGS guestlist · ' + r.event_name,
     sharingProhibited: true,
+    suppressStripShine: true,
+    semantics: {
+      eventName: r.event_name,
+      eventStartDate: start.toISOString(),
+      venueName: venue.name
+    },
     foregroundColor: 'rgb(255, 255, 255)',
     backgroundColor: 'rgb(8, 8, 8)',
     labelColor: 'rgb(190, 195, 204)',
@@ -137,7 +143,8 @@ function passJson(r, ev) {
       headerFields: [{ key: 'party', label: 'PARTY', value: n === 1 ? 'Just you' : n + ' people' }],
       primaryFields: [{ key: 'event', label: 'ON THE GUESTLIST', value: r.event_name }],
       secondaryFields: [
-        { key: 'date', label: 'DATE', value: day + (ev && ev.time ? ' · ' + ev.time : '') },
+        { key: 'date', label: 'DATE', value: day },
+        { key: 'time', label: 'FROM', value: (ev && ev.time) || 'See app', textAlignment: 'PKTextAlignmentCenter' },
         { key: 'venue', label: 'VENUE', value: venue.name, textAlignment: 'PKTextAlignmentRight' }
       ],
       auxiliaryFields: [
@@ -148,6 +155,7 @@ function passJson(r, ev) {
         { key: 'guests', label: 'On the list', value: names.join('\n') },
         { key: 'door', label: 'At the door', value: 'Bring a valid photo ID for everyone in your group and arrive on time.' },
         { key: 'cancel', label: 'Can’t make it?', value: 'Cancel in the AGS app, so your spot goes to someone else. No-shows cost points.' },
+        { key: 'maps', label: 'Route', value: events.mapsUrl(r.event_venue || (ev && ev.venue)) },
         { key: 'app', label: 'AGS app', value: events.APP_URL },
         { key: 'support', label: 'Questions', value: 'amsterdamguestlistservice@gmail.com' }
       ]
