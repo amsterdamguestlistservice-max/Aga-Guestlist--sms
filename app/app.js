@@ -1668,7 +1668,7 @@ function renderEventList(){
     });
     const evOf = function(){ return getSortedEvents()[parseInt(card.dataset.index, 10)]; };
     const req = card.querySelector('.event-card__req');
-    if(req) req.addEventListener('click', function(e){ e.stopPropagation(); try{ haptic('tap'); } catch(x){} startGuestlistFor(evOf(), false); });
+    if(req) req.addEventListener('click', function(e){ e.stopPropagation(); try{ haptic('tap'); } catch(x){} if(req.dataset.done){ openEventSheet(evOf()); return; } startGuestlistFor(evOf(), false); });
     card.querySelectorAll('.event-card__tools [data-tool]').forEach(function(b){
       b.addEventListener('click', function(e){
         e.stopPropagation();
@@ -1880,13 +1880,43 @@ function renderGuestlistPanel(panelEl, eventId){
 
 // Upgrade each card's small grey status into a gold label with real
 // numbers once live counts are in ("23 on the list", "Only 9 left").
+// The guest's own requests, so the card button can say "On the list ✓" / "Requested" instead of "Request".
+let MY_REQ_MAP = null, MY_REQ_BUSY = false;
+async function loadMyReqMap(){
+  if(MY_REQ_BUSY || !supabaseClient || !currentUser) return;
+  MY_REQ_BUSY = true;
+  try{
+    const since = new Date(Date.now() - 36e5 * 30).toISOString().slice(0, 10);
+    const { data, error } = await supabaseClient.from('guestlist_requests').select('event_name, event_date, status').gte('event_date', since).limit(200);
+    if(!error){
+      const m = {};
+      (data || []).forEach(function(r){
+        const st = String(r.status || '').trim().toLowerCase();
+        if(st === 'cancelled' || st === 'declined' || st === 'no-show') return;
+        m[r.event_name + '|' + String(r.event_date).slice(0, 10)] = st;
+      });
+      MY_REQ_MAP = m;
+      refreshCardBadges();
+    }
+  } catch(e){}
+  MY_REQ_BUSY = false;
+}
 function refreshCardBadges(){
+  if(MY_REQ_MAP === null && currentUser) loadMyReqMap();
   document.querySelectorAll('#eventList .event-card').forEach(function(card){
     const ev = EVENTS.find(function(x){ return x.id === card.dataset.eventId; });
     const meta = card.querySelector('.event-card__meta');
     if(!ev || !meta) return;
     let badge = meta.querySelector('.event-card__badge');
     if(!badge){ badge = document.createElement('span'); badge.className = 'event-card__badge'; meta.appendChild(badge); }
+    try{
+      const rq = card.querySelector('.event-card__req');
+      if(rq && MY_REQ_MAP){
+        const mine = MY_REQ_MAP[ev.name + '|' + ev.date];
+        if(mine){ rq.textContent = mine === 'approved' ? 'On the list \u2713' : 'Requested'; rq.classList.add('is-done'); rq.dataset.done = '1'; }
+        else if(rq.dataset.done){ rq.textContent = 'Request'; rq.classList.remove('is-done'); delete rq.dataset.done; }
+      }
+    } catch(e){}
     const state = GUESTLIST_STATE[ev.id];
     const onList = guestsOnList(ev);
     try{
@@ -4864,6 +4894,7 @@ document.getElementById('signOutBtn').addEventListener('click', async function()
 
 let myRequestsCache = {};
 async function loadMyRequests(silent){
+  loadMyReqMap();
   const list = document.getElementById('myRequestsList');
   if(!supabaseClient || !currentUser){ list.innerHTML = ''; return; }
 
