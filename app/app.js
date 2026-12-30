@@ -1032,6 +1032,21 @@ const EVENTS = [
     countdownEnabled: false
   },
   {
+    id: "stories-2027-01-08",
+    name: "Stories",
+    date: "2027-01-08",
+    time: "23:00",
+    endTime: "05:00",
+    venue: "Chicago Social Club · Amsterdam",
+    description: "Stories at Chicago Social Club. Line-up coming soon.",
+    guestlistStatus: "limited",
+    ticketUrl: "#",
+    guestlistUrl: "#guestlist",
+    flyerPending: true, // add the flyer when it's in
+    featured: false,
+    countdownEnabled: false
+  },
+  {
     id: "club-fair-2027-01-15",
     name: "Club Fair",
     date: "2027-01-15",
