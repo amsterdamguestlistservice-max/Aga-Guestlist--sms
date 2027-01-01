@@ -496,7 +496,7 @@ const EVENTS = [
     time: "23:00",
     venue: "Jimmy Woo · Amsterdam",
     image: "events/behind-closed-doors-2027-01-02.jpg",
-    description: "Behind Closed Doors at Jimmy Woo. Club: Kev, Salie, hosted by Kenzsta. Lounge: Mick Moscou and Merlu. 18+.",
+    description: "Behind Closed Doors at Jimmy Woo. Club: Kev, Salie, hosted by Kenzsta. Lounge: Mick Moscou and Merlu. 21+, Age OK list (18-20) open.",
     guestlistStatus: "limited",
     ticketUrl: "https://shop.celebratix.io/?t=2trbkg",
     ticketButtonLabel: "Buy Discount Tickets",
